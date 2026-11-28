@@ -772,6 +772,15 @@ function Element:Colorpicker(Config, Window, WindUI, OnApply)
 	return Colorpicker
 end
 
+-- Mirrors Hub extension: opt-in HEX display and rainbow mode.
+local function NormalizeRGBSpeed(speed)
+	local value = tonumber(speed)
+	if not value or value ~= value then
+		return 0.5
+	end
+	return math.clamp(value, 0.1, 5)
+end
+
 function Element:New(Config)
 	local Colorpicker = {
 		__type = "Colorpicker",
@@ -787,9 +796,21 @@ function Element:New(Config)
 		UIElements = {},
 
 		IsShowed = false,
+		AllowRGB = Config.AllowRGB == true,
+		ShowHex = Config.ShowHex == true or Config.AllowRGB == true,
+		RGBEnabled = false,
+		RGBSpeed = NormalizeRGBSpeed(Config.RGBSpeed),
 	}
 
 	local CanCallback = true
+	local RGBConnection
+	local Destroyed = false
+	local RGBHue = 0
+	local RGBElapsed = 0
+	local CallbackBusy = false
+	local HexLabel, RGBLabel, RGBButton, RGBStroke
+	Colorpicker.CurrentColor = Colorpicker.Default
+	local ControlWidth = Colorpicker.AllowRGB and 128 or 98
 
 	--if Config.Window.NewElements then Element.UICorner = 14 end
 
@@ -797,7 +818,7 @@ function Element:New(Config)
 		Title = Colorpicker.Title,
 		Desc = Colorpicker.Desc,
 		Parent = Config.Parent,
-		TextOffset = 40,
+		TextOffset = Colorpicker.ShowHex and (ControlWidth + 10) or 40,
 		Hover = false,
 		Tab = Config.Tab,
 		Index = Config.Index,
@@ -807,14 +828,100 @@ function Element:New(Config)
 		Tags = Config.Tags,
 	})
 
+	local Main = Colorpicker.ColorpickerFrame.UIElements.Main
+	local Controls = Main
+	if Colorpicker.ShowHex then
+		Controls = New("Frame", {
+			Name = "ColorControls",
+			BackgroundTransparency = 1,
+			Size = UDim2.fromOffset(ControlWidth, 30),
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, 0, 0.5, 0),
+			Parent = Main,
+			ZIndex = 2,
+		})
+		if Colorpicker.AllowRGB then
+			RGBButton = New("TextButton", {
+				Name = "RGBToggle",
+				Text = "",
+				Size = UDim2.fromOffset(24, 24),
+				Position = UDim2.new(0, 0, 0.5, -12),
+				BackgroundTransparency = 1,
+				Parent = Controls,
+				ZIndex = 3,
+			}, {
+				New("Frame", {
+					Name = "RainbowDot",
+					Size = UDim2.fromOffset(18, 18),
+					Position = UDim2.new(0.5, -9, 0.5, -9),
+					BackgroundColor3 = Color3.new(1, 1, 1),
+					ZIndex = 3,
+				}, {
+					New("UICorner", { CornerRadius = UDim.new(1, 0) }),
+					New("UIGradient", {
+						Rotation = 45,
+						Color = ColorSequence.new({
+							ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 65, 65)),
+							ColorSequenceKeypoint.new(0.2, Color3.fromRGB(255, 220, 65)),
+							ColorSequenceKeypoint.new(0.4, Color3.fromRGB(65, 235, 120)),
+							ColorSequenceKeypoint.new(0.6, Color3.fromRGB(65, 210, 255)),
+							ColorSequenceKeypoint.new(0.8, Color3.fromRGB(100, 110, 255)),
+							ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 65, 200)),
+						}),
+					}),
+					New("UIStroke", { Name = "RGBStroke", Color = Color3.new(1, 1, 1), Thickness = 1, Transparency = 0.65 }),
+				}),
+			})
+			RGBStroke = RGBButton.RainbowDot.RGBStroke
+			Colorpicker.UIElements.RGBButton = RGBButton
+		end
+		local HexField = New("TextButton", {
+			Name = "HexField",
+			Text = "",
+			Size = UDim2.fromOffset(66, 26),
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -32, 0.5, 0),
+			BackgroundTransparency = 0.94,
+			ThemeTag = { BackgroundColor3 = "Text" },
+			Parent = Controls,
+			ZIndex = 3,
+		}, {
+			New("UICorner", { CornerRadius = UDim.new(0, 6) }),
+			New("UIStroke", { Thickness = 1, Transparency = 0.8, ThemeTag = { Color = "Outline" } }),
+		})
+		HexLabel = New("TextLabel", {
+			Name = "HexValue",
+			Text = "#" .. Colorpicker.Default:ToHex():upper(),
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			TextSize = 12,
+			FontFace = Font.new(Creator.Font, Enum.FontWeight.Medium),
+			ThemeTag = { TextColor3 = "Text" },
+			Parent = HexField,
+			ZIndex = 4,
+		})
+		RGBLabel = New("TextLabel", {
+			Name = "RGBValue",
+			Text = "RGB",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			TextSize = 12,
+			FontFace = Font.new(Creator.Font, Enum.FontWeight.Medium),
+			Visible = false,
+			Parent = HexField,
+			ZIndex = 4,
+		})
+		Colorpicker.UIElements.HexField = HexField
+	end
+
 	Colorpicker.UIElements.Colorpicker = Creator.NewRoundFrame(Element.UICorner, "Squircle", {
 		ImageTransparency = 0,
 		Active = true,
 		ImageColor3 = Colorpicker.Default,
-		Parent = Colorpicker.ColorpickerFrame.UIElements.Main,
+		Parent = Controls,
 		Size = UDim2.new(0, 26, 0, 26),
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 0, 0, 0),
+		AnchorPoint = Vector2.new(1, Colorpicker.ShowHex and 0.5 or 0),
+		Position = UDim2.new(1, 0, Colorpicker.ShowHex and 0.5 or 0, 0),
 		ZIndex = 2,
 	}, {
 		Creator.NewRoundFrame(Element.UICorner, "SquircleGlass", {
@@ -841,32 +948,144 @@ function Element:New(Config)
 		Colorpicker:Lock()
 	end
 
-	function Colorpicker:Update(Color, Transparency)
-		Colorpicker.UIElements.Colorpicker.ImageTransparency = Transparency or 0
-		Colorpicker.UIElements.Colorpicker.ImageColor3 = Color
-		Colorpicker.Default = Color
-		if Transparency then
-			Colorpicker.Transparency = Transparency
+	local function DisplayColor(color)
+		Colorpicker.CurrentColor = color
+		Colorpicker.UIElements.Colorpicker.ImageColor3 = color
+		Colorpicker.UIElements.Colorpicker.ImageTransparency = Colorpicker.Transparency or 0
+		if HexLabel then
+			HexLabel.Visible = not Colorpicker.RGBEnabled
+			RGBLabel.Visible = Colorpicker.RGBEnabled
+			if Colorpicker.RGBEnabled then
+				RGBLabel.TextColor3 = color
+			else
+				HexLabel.Text = "#" .. color:ToHex():upper()
+			end
 		end
+		if RGBStroke then
+			RGBStroke.Transparency = Colorpicker.RGBEnabled and 0 or 0.65
+		end
+	end
+
+	local function EmitColor(color)
+		Creator.SafeCallback(Colorpicker.Callback, color, Colorpicker.Transparency)
+	end
+
+	local function StopRGB()
+		if RGBConnection then
+			RGBConnection:Disconnect()
+			RGBConnection = nil
+		end
+	end
+
+	function Colorpicker:SetRGBSpeed(speed)
+		self.RGBSpeed = NormalizeRGBSpeed(speed)
+		return self.RGBSpeed
+	end
+
+	function Colorpicker:GetColor()
+		return self.CurrentColor, self.Transparency
+	end
+
+	function Colorpicker:SetRGB(enabled)
+		if Destroyed or not self.AllowRGB then
+			return false
+		end
+		enabled = enabled == true
+		if self.RGBEnabled == enabled then
+			return true
+		end
+		StopRGB()
+		self.RGBEnabled = enabled
+		if enabled then
+			RGBHue = Color3.toHSV(self.Default)
+			RGBElapsed = 0
+			DisplayColor(Color3.fromHSV(RGBHue, 1, 1))
+			RGBConnection = RunService.Heartbeat:Connect(function(dt)
+				if Destroyed or not self.RGBEnabled then
+					return
+				end
+				RGBHue = (RGBHue + dt * self.RGBSpeed) % 1
+				RGBElapsed = RGBElapsed + dt
+				if RGBElapsed < 1 / 30 or CallbackBusy then
+					return
+				end
+				RGBElapsed = 0
+				local color = Color3.fromHSV(RGBHue, 1, 1)
+				DisplayColor(color)
+				CallbackBusy = true
+				EmitColor(color)
+				CallbackBusy = false
+			end)
+		else
+			DisplayColor(self.Default)
+		end
+		Creator.SafeCallback(Config.OnRGBChanged, enabled)
+		-- A mode callback may have changed the state or destroyed the picker.
+		if not Destroyed and self.RGBEnabled == enabled then
+			EmitColor(self.CurrentColor)
+		end
+		return true
+	end
+
+	function Colorpicker:Update(Color, Transparency)
+		if Destroyed then return end
+		self.Default = Color
+		if not self.ShowHex then
+			self.UIElements.Colorpicker.ImageTransparency = Transparency or 0
+			self.UIElements.Colorpicker.ImageColor3 = Color
+			self.CurrentColor = Color
+			if Transparency ~= nil then self.Transparency = Transparency end
+			return
+		end
+		if Transparency ~= nil then
+			self.Transparency = Transparency
+		end
+		-- Preserve the manual color while the rainbow is running.
+		DisplayColor(self.RGBEnabled and self.CurrentColor or Color)
 	end
 
 	function Colorpicker:Set(c, t)
-		return Colorpicker:Update(c, t)
+		return self:Update(c, t)
 	end
 
-	Creator.AddSignal(Colorpicker.UIElements.Colorpicker.MouseButton1Click, function()
-		if CanCallback and not Colorpicker.IsShowed then
+	local function OpenPicker()
+		if CanCallback and not Destroyed and not Colorpicker.IsShowed then
 			Colorpicker.IsShowed = true
-
 			Element:Colorpicker(Colorpicker, Config.Window, Config.WindUI, function(color, transparency)
+				if Destroyed then return end
 				Colorpicker:Update(color, transparency)
-				Colorpicker.Default = color
-				Colorpicker.Transparency = transparency
-				Creator.SafeCallback(Colorpicker.Callback, color, transparency)
-			end).ColorpickerFrame
-				:Open()
+				if Colorpicker.RGBEnabled then
+					-- Applying a manual color exits rainbow mode and emits it once.
+					Colorpicker:SetRGB(false)
+				else
+					EmitColor(color)
+				end
+			end).ColorpickerFrame:Open()
 		end
+	end
+
+	Creator.AddSignal(Colorpicker.UIElements.Colorpicker.Activated, OpenPicker)
+	if Colorpicker.ShowHex then
+		Creator.AddSignal(Colorpicker.UIElements.HexField.Activated, OpenPicker)
+	end
+	if RGBButton then
+		Creator.AddSignal(RGBButton.Activated, function()
+			if CanCallback and not Colorpicker.IsShowed then
+				Colorpicker:SetRGB(not Colorpicker.RGBEnabled)
+			end
+		end)
+	end
+	Main.Destroying:Connect(function()
+		Destroyed = true
+		Colorpicker.RGBEnabled = false
+		StopRGB()
 	end)
+	if Colorpicker.ShowHex then
+		DisplayColor(Colorpicker.Default)
+	end
+	if Colorpicker.AllowRGB and Config.RGBEnabled == true then
+		Colorpicker:SetRGB(true)
+	end
 
 	return Colorpicker.__type, Colorpicker
 end

@@ -4,7 +4,7 @@
     | |/ |/ / / _ \/ _  / /_/ // /  
     |__/|__/_/_//_/\_,_/\____/___/
     
-    v1.6.66  |  2026-10-07  |  Roblox UI Library for scripts
+    v1.6.66  |  2026-11-28  |  Roblox UI Library for scripts
     
     To view the source code, see the `src/` folder on the official GitHub repository.
     
@@ -34647,6 +34647,15 @@ end)
 return az
 end
 
+
+local function NormalizeRGBSpeed(au)
+local av=tonumber(au)
+if not av or av~=av then
+return 0.5
+end
+return math.clamp(av,0.1,5)
+end
+
 function as.New(au,av)
 local aw={
 __type="Colorpicker",
@@ -34662,9 +34671,21 @@ Transparency=av.Transparency,
 UIElements={},
 
 IsShowed=false,
+AllowRGB=av.AllowRGB==true,
+ShowHex=av.ShowHex==true or av.AllowRGB==true,
+RGBEnabled=false,
+RGBSpeed=NormalizeRGBSpeed(av.RGBSpeed),
 }
 
 local ax=true
+local ay
+local az=false
+local aA=0
+local aB=0
+local b=false
+local d,f,g,h
+aw.CurrentColor=aw.Default
+local i=aw.AllowRGB and 128 or 98
 
 
 
@@ -34672,7 +34693,7 @@ aw.ColorpickerFrame=a.load'I'{
 Title=aw.Title,
 Desc=aw.Desc,
 Parent=av.Parent,
-TextOffset=40,
+TextOffset=aw.ShowHex and(i+10)or 40,
 Hover=false,
 Tab=av.Tab,
 Index=av.Index,
@@ -34682,14 +34703,100 @@ ParentConfig=av,
 Tags=av.Tags,
 }
 
+local l=aw.ColorpickerFrame.UIElements.Main
+local m=l
+if aw.ShowHex then
+m=af("Frame",{
+Name="ColorControls",
+BackgroundTransparency=1,
+Size=UDim2.fromOffset(i,30),
+AnchorPoint=Vector2.new(1,0.5),
+Position=UDim2.new(1,0,0.5,0),
+Parent=l,
+ZIndex=2,
+})
+if aw.AllowRGB then
+g=af("TextButton",{
+Name="RGBToggle",
+Text="",
+Size=UDim2.fromOffset(24,24),
+Position=UDim2.new(0,0,0.5,-12),
+BackgroundTransparency=1,
+Parent=m,
+ZIndex=3,
+},{
+af("Frame",{
+Name="RainbowDot",
+Size=UDim2.fromOffset(18,18),
+Position=UDim2.new(0.5,-9,0.5,-9),
+BackgroundColor3=Color3.new(1,1,1),
+ZIndex=3,
+},{
+af("UICorner",{CornerRadius=UDim.new(1,0)}),
+af("UIGradient",{
+Rotation=45,
+Color=ColorSequence.new{
+ColorSequenceKeypoint.new(0,Color3.fromRGB(255,65,65)),
+ColorSequenceKeypoint.new(0.2,Color3.fromRGB(255,220,65)),
+ColorSequenceKeypoint.new(0.4,Color3.fromRGB(65,235,120)),
+ColorSequenceKeypoint.new(0.6,Color3.fromRGB(65,210,255)),
+ColorSequenceKeypoint.new(0.8,Color3.fromRGB(100,110,255)),
+ColorSequenceKeypoint.new(1,Color3.fromRGB(255,65,200)),
+},
+}),
+af("UIStroke",{Name="RGBStroke",Color=Color3.new(1,1,1),Thickness=1,Transparency=0.65}),
+}),
+})
+h=g.RainbowDot.RGBStroke
+aw.UIElements.RGBButton=g
+end
+local p=af("TextButton",{
+Name="HexField",
+Text="",
+Size=UDim2.fromOffset(66,26),
+AnchorPoint=Vector2.new(1,0.5),
+Position=UDim2.new(1,-32,0.5,0),
+BackgroundTransparency=0.94,
+ThemeTag={BackgroundColor3="Text"},
+Parent=m,
+ZIndex=3,
+},{
+af("UICorner",{CornerRadius=UDim.new(0,6)}),
+af("UIStroke",{Thickness=1,Transparency=0.8,ThemeTag={Color="Outline"}}),
+})
+d=af("TextLabel",{
+Name="HexValue",
+Text="#"..aw.Default:ToHex():upper(),
+Size=UDim2.fromScale(1,1),
+BackgroundTransparency=1,
+TextSize=12,
+FontFace=Font.new(aa.Font,Enum.FontWeight.Medium),
+ThemeTag={TextColor3="Text"},
+Parent=p,
+ZIndex=4,
+})
+f=af("TextLabel",{
+Name="RGBValue",
+Text="RGB",
+Size=UDim2.fromScale(1,1),
+BackgroundTransparency=1,
+TextSize=12,
+FontFace=Font.new(aa.Font,Enum.FontWeight.Medium),
+Visible=false,
+Parent=p,
+ZIndex=4,
+})
+aw.UIElements.HexField=p
+end
+
 aw.UIElements.Colorpicker=aa.NewRoundFrame(as.UICorner,"Squircle",{
 ImageTransparency=0,
 Active=true,
 ImageColor3=aw.Default,
-Parent=aw.ColorpickerFrame.UIElements.Main,
+Parent=m,
 Size=UDim2.new(0,26,0,26),
-AnchorPoint=Vector2.new(1,0),
-Position=UDim2.new(1,0,0,0),
+AnchorPoint=Vector2.new(1,aw.ShowHex and 0.5 or 0),
+Position=UDim2.new(1,0,aw.ShowHex and 0.5 or 0,0),
 ZIndex=2,
 },{
 aa.NewRoundFrame(as.UICorner,"SquircleGlass",{
@@ -34701,12 +34808,12 @@ ImageTransparency=0.55,
 }),
 },true)
 
-function aw.Lock(ay)
+function aw.Lock(p)
 aw.Locked=true
 ax=false
 return aw.ColorpickerFrame:Lock(aw.LockedTitle)
 end
-function aw.Unlock(ay)
+function aw.Unlock(p)
 aw.Locked=false
 ax=true
 return aw.ColorpickerFrame:Unlock()
@@ -34716,32 +34823,144 @@ if aw.Locked then
 aw:Lock()
 end
 
-function aw.Update(ay,az,aA)
-aw.UIElements.Colorpicker.ImageTransparency=aA or 0
-aw.UIElements.Colorpicker.ImageColor3=az
-aw.Default=az
-if aA then
-aw.Transparency=aA
+local function DisplayColor(p)
+aw.CurrentColor=p
+aw.UIElements.Colorpicker.ImageColor3=p
+aw.UIElements.Colorpicker.ImageTransparency=aw.Transparency or 0
+if d then
+d.Visible=not aw.RGBEnabled
+f.Visible=aw.RGBEnabled
+if aw.RGBEnabled then
+f.TextColor3=p
+else
+d.Text="#"..p:ToHex():upper()
+end
+end
+if h then
+h.Transparency=aw.RGBEnabled and 0 or 0.65
 end
 end
 
-function aw.Set(ay,az,aA)
-return aw:Update(az,aA)
+local function EmitColor(p)
+aa.SafeCallback(aw.Callback,p,aw.Transparency)
 end
 
-aa.AddSignal(aw.UIElements.Colorpicker.MouseButton1Click,function()
-if ax and not aw.IsShowed then
+local function StopRGB()
+if ay then
+ay:Disconnect()
+ay=nil
+end
+end
+
+function aw.SetRGBSpeed(p,r)
+p.RGBSpeed=NormalizeRGBSpeed(r)
+return p.RGBSpeed
+end
+
+function aw.GetColor(p)
+return p.CurrentColor,p.Transparency
+end
+
+function aw.SetRGB(p,r)
+if az or not p.AllowRGB then
+return false
+end
+r=r==true
+if p.RGBEnabled==r then
+return true
+end
+StopRGB()
+p.RGBEnabled=r
+if r then
+aA=Color3.toHSV(p.Default)
+aB=0
+DisplayColor(Color3.fromHSV(aA,1,1))
+ay=al.Heartbeat:Connect(function(u)
+if az or not p.RGBEnabled then
+return
+end
+aA=(aA+u*p.RGBSpeed)%1
+aB=aB+u
+if aB<3.333333333333333E-2 or b then
+return
+end
+aB=0
+local v=Color3.fromHSV(aA,1,1)
+DisplayColor(v)
+b=true
+EmitColor(v)
+b=false
+end)
+else
+DisplayColor(p.Default)
+end
+aa.SafeCallback(av.OnRGBChanged,r)
+
+if not az and p.RGBEnabled==r then
+EmitColor(p.CurrentColor)
+end
+return true
+end
+
+function aw.Update(p,r,u)
+if az then return end
+p.Default=r
+if not p.ShowHex then
+p.UIElements.Colorpicker.ImageTransparency=u or 0
+p.UIElements.Colorpicker.ImageColor3=r
+p.CurrentColor=r
+if u~=nil then p.Transparency=u end
+return
+end
+if u~=nil then
+p.Transparency=u
+end
+
+DisplayColor(p.RGBEnabled and p.CurrentColor or r)
+end
+
+function aw.Set(p,r,u)
+return p:Update(r,u)
+end
+
+local function OpenPicker()
+if ax and not az and not aw.IsShowed then
 aw.IsShowed=true
+as:Colorpicker(aw,av.Window,av.WindUI,function(p,r)
+if az then return end
+aw:Update(p,r)
+if aw.RGBEnabled then
 
-as:Colorpicker(aw,av.Window,av.WindUI,function(ay,az)
-aw:Update(ay,az)
-aw.Default=ay
-aw.Transparency=az
-aa.SafeCallback(aw.Callback,ay,az)
-end).ColorpickerFrame
-:Open()
+aw:SetRGB(false)
+else
+EmitColor(p)
+end
+end).ColorpickerFrame:Open()
+end
+end
+
+aa.AddSignal(aw.UIElements.Colorpicker.Activated,OpenPicker)
+if aw.ShowHex then
+aa.AddSignal(aw.UIElements.HexField.Activated,OpenPicker)
+end
+if g then
+aa.AddSignal(g.Activated,function()
+if ax and not aw.IsShowed then
+aw:SetRGB(not aw.RGBEnabled)
 end
 end)
+end
+l.Destroying:Connect(function()
+az=true
+aw.RGBEnabled=false
+StopRGB()
+end)
+if aw.ShowHex then
+DisplayColor(aw.Default)
+end
+if aw.AllowRGB and av.RGBEnabled==true then
+aw:SetRGB(true)
+end
 
 return aw.__type,aw
 end
