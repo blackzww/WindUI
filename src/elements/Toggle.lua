@@ -5,9 +5,13 @@ local Tween = Creator.Tween
 local CreateToggle = require("../components/ui/Toggle").New
 local CreateCheckbox = require("../components/ui/Checkbox").New
 
+local ToggleKeybind = require("./ToggleKeybind")
 local Element = {}
 
 function Element:New(Config)
+	if Config.Keybind then
+		return ToggleKeybind:New(Config)
+	end
 	local Toggle = {
 		__type = "Toggle",
 		Title = Config.Title or "Toggle",

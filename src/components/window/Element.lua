@@ -74,7 +74,7 @@ return function(Config)
 		Parent = Config.Parent,
 		Justify = Config.Justify or "Between", -- Center or Between
 		UIPadding = Config.Window.ElementConfig.UIPadding,
-		UICorner = Config.Window.ElementConfig.UICorner,
+		UICorner = Config.UICorner or Config.Window.ElementConfig.UICorner,
 		Size = Config.Size or "Default", -- Small, Default, Large
 		Tags = Config.Tags or {},
 		UIElements = {},
@@ -98,7 +98,7 @@ return function(Config)
 		ThumbnailFrame = Creator.Image(
 			Element.Thumbnail,
 			Element.Title,
-			Config.Window.NewElements and Element.UICorner - 11 or (Element.UICorner - 4),
+			math.max(0, Config.Window.NewElements and Element.UICorner - 11 or (Element.UICorner - 4)),
 			Config.Window.Folder,
 			"Thumbnail",
 			false,
@@ -110,7 +110,7 @@ return function(Config)
 		ImageFrame = Creator.Image(
 			Element.Image,
 			Element.Title,
-			Config.Window.NewElements and Element.UICorner - 11 or (Element.UICorner - 4),
+			math.max(0, Config.Window.NewElements and Element.UICorner - 11 or (Element.UICorner - 4)),
 			Config.Window.Folder,
 			"Image",
 			Element.IconThemed,

@@ -12,6 +12,14 @@ ConfigManager = {
     Path = nil,
     Configs = {},
     Parser = {
+        Stepper = {
+            Save = function(obj) return { __type = obj.__type, value = obj:Get() } end,
+            Load = function(obj, data) obj:Set(data.value) end,
+        },
+        SelectionCard = {
+            Save = function(obj) return { __type = obj.__type, value = obj:GetSelected() } end,
+            Load = function(element, data) element:SetSelected(data.value) end,
+        },
         Colorpicker = {
             Save = function(obj)
                 return {

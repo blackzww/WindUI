@@ -1,5 +1,7 @@
 return {
 	Elements = {
+        StatCard = require("./StatCard"),
+        Stepper = require("./Stepper"),
 		Paragraph = require("./Paragraph"),
 		Button = require("./Button"),
 		Toggle = require("./Toggle"),
@@ -10,6 +12,7 @@ return {
 		Dropdown = require("./Dropdown"),
 		Code = require("./Code"),
 		Colorpicker = require("./Colorpicker"),
+		SelectionCard = require("./SelectionCard"),
 		Section = require("./Section"),
 		Divider = require("./Divider"),
 		Space = require("./Space"),

@@ -55,7 +55,10 @@ function NotificationModule.New(Config)
 		IconThemed = Config.IconThemed,
 		Background = Config.Background,
 		BackgroundImageTransparency = Config.BackgroundImageTransparency,
-		Duration = Config.Duration or 5,
+		Duration = Config.Duration or (Config.ProgressBar == true and 3 or 5),
+		ProgressBar = Config.ProgressBar == true,
+		ProgressBarColor = typeof(Config.ProgressBarColor) == "Color3" and Config.ProgressBarColor or Color3.fromRGB(255, 255, 255),
+		ProgressBarHeight = math.clamp(tonumber(Config.ProgressBarHeight) or 2, 1, 6),
 		Buttons = Config.Buttons or {},
 		CanClose = Config.CanClose ~= false,
 		UIElements = {},
@@ -65,7 +68,8 @@ function NotificationModule.New(Config)
         Notification.CanClose = true
     end--]]
 	NotificationModule.NotificationIndex = NotificationModule.NotificationIndex + 1
-	NotificationModule.Notifications[NotificationModule.NotificationIndex] = Notification
+	local Index = NotificationModule.NotificationIndex
+	NotificationModule.Notifications[Index] = Notification
 
 	-- local UIStroke = New("UIStroke", {
 	--     ThemeTag = {
@@ -260,6 +264,50 @@ function NotificationModule.New(Config)
 		CloseButton,
 	})
 
+	-- The original full-card duration overlay remains available for legacy calls.
+	local ProgressFill
+	local DurationTween
+	if Notification.ProgressBar then
+		Main.DurationFrame.Visible = false
+		-- Clip a full-size native squircle to its bottom edge, then animate width.
+		local Track = New("Frame", {
+			Name = "ProgressBar",
+			Parent = Main,
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(0, 0, 1, 0),
+			Size = UDim2.new(1, 0, 0, Notification.ProgressBarHeight),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			ClipsDescendants = true,
+			ZIndex = 5,
+		})
+		ProgressFill = New("Frame", {
+			Name = "Fill",
+			Parent = Track,
+			Size = UDim2.new(1, 0, 1, 0),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			ClipsDescendants = true,
+			ZIndex = 6,
+		})
+		local Edge = Creator.NewRoundFrame(NotificationModule.UICorner, "Squircle", {
+			Parent = ProgressFill,
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(0, 0, 1, 0),
+			Size = UDim2.new(0, 0, 0, 0),
+			ImageColor3 = Notification.ProgressBarColor,
+			ImageTransparency = 0,
+			ZIndex = 7,
+		})
+		local function UpdateEdgeSize()
+			local Scale = Creator.UIScale or 1
+			if Scale <= 0 then Scale = 1 end
+			Edge.Size = UDim2.fromOffset(Main.AbsoluteSize.X / Scale, Main.AbsoluteSize.Y / Scale)
+		end
+		Main:GetPropertyChangedSignal("AbsoluteSize"):Connect(UpdateEdgeSize)
+		UpdateEdgeSize()
+	end
+
 	local MainContainer = New("Frame", {
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, 0, 0, 0),
@@ -271,6 +319,11 @@ function NotificationModule.New(Config)
 	function Notification:Close()
 		if not Notification.Closed then
 			Notification.Closed = true
+			NotificationModule.Notifications[Index] = nil
+			if DurationTween then
+				DurationTween:Cancel()
+				DurationTween = nil
+			end
 			Tween(
 				MainContainer,
 				0.45,
@@ -286,6 +339,7 @@ function NotificationModule.New(Config)
 
 	task.spawn(function()
 		task.wait()
+		if Notification.Closed or not MainContainer.Parent then return end
 		Tween(
 			MainContainer,
 			0.45,
@@ -295,16 +349,19 @@ function NotificationModule.New(Config)
 		):Play()
 		Tween(Main, 0.45, { Position = UDim2.new(0, 0, 1, 0) }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out):Play()
 		if Notification.Duration then
-			Duration.Size = UDim2.new(0, Main.DurationFrame.AbsoluteSize.X, 1, 0)
-			Tween(
-				Main.DurationFrame.Frame,
+			if not ProgressFill then
+				Duration.Size = UDim2.new(0, Main.DurationFrame.AbsoluteSize.X, 1, 0)
+			end
+			DurationTween = Tween(
+				ProgressFill or Main.DurationFrame.Frame,
 				Notification.Duration,
 				{ Size = UDim2.new(0, 0, 1, 0) },
 				Enum.EasingStyle.Linear,
 				Enum.EasingDirection.InOut
-			):Play()
+			)
+			DurationTween:Play()
 			task.wait(Notification.Duration)
-			Notification:Close()
+			if not Notification.Closed and MainContainer.Parent then Notification:Close() end
 		end
 	end)
 
