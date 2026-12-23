@@ -8,11 +8,13 @@ function Element:New(Config)
 	local Section = {
 		__type = "Section",
 		Title = Config.Title or "Section",
+		Style = Config.Style or "Default",
+		AccentColor = typeof(Config.AccentColor) == "Color3" and Config.AccentColor or Color3.new(1, 1, 1),
 		Desc = Config.Desc,
 		Icon = Config.Icon,
 		IconThemed = Config.IconThemed,
 		TextXAlignment = Config.TextXAlignment or "Left",
-		TextSize = Config.TextSize or 19,
+		TextSize = Config.TextSize or (Config.Style == "Accent" and 17 or 19),
 		DescTextSize = Config.DescTextSize or 16,
 		Box = Config.Box or false,
 		BoxBorder = Config.BoxBorder or false,
@@ -23,7 +25,7 @@ function Element:New(Config)
 		Opened = Config.Opened or false,
 		UIElements = {},
 
-		HeaderSize = 48,
+		HeaderSize = Config.Style == "Accent" and 36 or 48,
 		IconSize = 20,
 		Padding = 10,
 
@@ -33,6 +35,13 @@ function Element:New(Config)
 	}
 
 	local Icon
+	local Accent = Section.Style == "Accent"
+	local AccentBar = Accent and New("Frame", {
+		Size = UDim2.fromOffset(3, 19),
+		BackgroundColor3 = Section.AccentColor,
+		BorderSizePixel = 0,
+		LayoutOrder = -2,
+	}, {New("UICorner", {CornerRadius = UDim.new(1, 0)})}) or nil
 
 	function Section:SetIcon(i)
 		Section.Icon = i or nil
@@ -117,7 +126,7 @@ function Element:New(Config)
 	end
 
 	local function UpdateTitleSize()
-		local offset = 0
+		local offset = Accent and -11 or 0
 		if Icon then
 			offset = offset - (Section.IconSize + 8)
 		end
@@ -177,6 +186,7 @@ function Element:New(Config)
 						Config.Window.ElementConfig.UIPadding + (Config.Window.NewElements and 4 or 0)
 					),
 				}) or nil,
+				AccentBar,
 				Icon,
 				TitleContainer,
 				New("UIListLayout", {
@@ -221,7 +231,7 @@ function Element:New(Config)
 		if Section.Opened then
 			Section:Open(true)
 		else
-			Section.Close(true)
+			Section:Close(true)
 		end
 	end)
 
