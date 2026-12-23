@@ -730,11 +730,14 @@ return function(Config)
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.new(0.5, 0, 0.5, 0),
 			Name = "Background",
+			BackgroundTransparency = 1,
 			ThemeTag = {
 				ImageColor3 = "WindowBackground",
+				BackgroundColor3 = "WindowBackground",
 			},
 			--ZIndex = -9999,
 		}, {
+			New("UICorner", {CornerRadius = UDim.new(0, Window.UICorner)}),
 			BGImage,
 			BottomDragFrame,
 			ResizeHandle,
@@ -1343,9 +1346,11 @@ return function(Config)
 			end
 
 			Window.UIElements.Main.Background.ImageTransparency = 1
+			Window.UIElements.Main.Background.BackgroundTransparency = 1
 			Tween(Window.UIElements.Main.Background, 0.4, {
 				--Size = UDim2.new(1, 0, 1, 0),
-				ImageTransparency = Window.Transparent and Config.WindUI.TransparencyValue or 0,
+				ImageTransparency = Window.Transparent and Config.WindUI.TransparencyValue or 1,
+				BackgroundTransparency = Window.Transparent and 1 or 0,
 			}, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out):Play()
 
 			if BGImage then
@@ -1445,8 +1450,8 @@ return function(Config)
 		end
 
 		Tween(Window.UIElements.Main.Background, 0.3, {
-			--Size = UDim2.new(1, 0, 1, -240),
 			ImageTransparency = 1,
+			BackgroundTransparency = 1,
 		}, Enum.EasingStyle.Exponential, Enum.EasingDirection.InOut):Play()
 
 		--[[Tween(
@@ -1546,7 +1551,8 @@ return function(Config)
 		Window.Transparent = Value
 		Config.WindUI.Transparent = Value
 
-		Window.UIElements.Main.Background.ImageTransparency = Value and Config.WindUI.TransparencyValue or 0
+		Window.UIElements.Main.Background.ImageTransparency = Value and Config.WindUI.TransparencyValue or 1
+		Window.UIElements.Main.Background.BackgroundTransparency = Value and 1 or 0
 		-- Window.UIElements.Main.Background.ImageLabel.ImageTransparency = Value and Config.WindUI.TransparencyValue or 0
 		--Window.UIElements.MainBar.Background.ImageTransparency = Value and 0.97 or 0.95
 	end
