@@ -135,7 +135,7 @@ function DialogModule.Create(Key, Type, Window, WindUI, Parent, Radius)
 			Dialog.UIElements.MainContainer.Visible = true
 
 			if not Key then
-				Tween(Dialog.UIElements.FullScreen, 0.1, { BackgroundTransparency = 0.65 }):Play()
+				Tween(Dialog.UIElements.FullScreen, 0.1, { BackgroundTransparency = 0.4 }):Play()
 			end
 			Tween(Dialog.UIElements.MainContainer, 0.1, { ImageTransparency = 0 }):Play()
 			--Tween(Dialog.UIElements.MainContainer.UIScale, 0.1, {Scale = 1}):Play()

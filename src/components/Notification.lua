@@ -3,9 +3,9 @@ local New = Creator.New
 local Tween = Creator.Tween
 
 local NotificationModule = {
-	Size = UDim2.new(0, 300, 1, -100 - 56),
-	SizeLower = UDim2.new(0, 300, 1, -56),
-	UICorner = 18,
+	Size = UDim2.new(0, 280, 1, -100 - 56),
+	SizeLower = UDim2.new(0, 280, 1, -56),
+	UICorner = 10,
 	UIPadding = 14,
 	--ButtonPadding = 9,
 	Holder = nil,
@@ -55,8 +55,8 @@ function NotificationModule.New(Config)
 		IconThemed = Config.IconThemed,
 		Background = Config.Background,
 		BackgroundImageTransparency = Config.BackgroundImageTransparency,
-		Duration = Config.Duration or (Config.ProgressBar == true and 3 or 5),
-		ProgressBar = Config.ProgressBar == true,
+		Duration = Config.Duration or 4,
+		ProgressBar = Config.ProgressBar ~= false,
 		ProgressBarColor = typeof(Config.ProgressBarColor) == "Color3" and Config.ProgressBarColor or Color3.fromRGB(255, 255, 255),
 		ProgressBarHeight = math.clamp(tonumber(Config.ProgressBarHeight) or 2, 1, 6),
 		Buttons = Config.Buttons or {},
@@ -209,7 +209,7 @@ function NotificationModule.New(Config)
 		Position = UDim2.new(2, 0, 1, 0),
 		AnchorPoint = Vector2.new(0, 1),
 		AutomaticSize = "Y",
-		ImageTransparency = 0.05,
+		ImageTransparency = 0,
 		ThemeTag = {
 			ImageColor3 = "Notification",
 		},
@@ -259,6 +259,8 @@ function NotificationModule.New(Config)
 			}),
 		}),
 
+		New("UICorner", {CornerRadius = UDim.new(0, NotificationModule.UICorner)}),
+		New("UIStroke", {Color = Color3.new(1,1,1), Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border}),
 		TextContainer,
 		Icon,
 		CloseButton,

@@ -68,7 +68,7 @@ return function(Config)
 
 		Position = UDim2.new(0.5, 0, 0.5, 0),
 		UICorner = 16, -- Window.Radius (16)
-		UIPadding = 14,
+		UIPadding = 6,
 		UIElements = {},
 		CanDropdown = true,
 		Closed = false,
@@ -90,7 +90,7 @@ return function(Config)
 
 		IsPC = false,
 
-		Gap = 5,
+		Gap = 4,
 
 		TopBarButtons = {},
 		AllElements = {},
@@ -107,7 +107,7 @@ return function(Config)
 	Window.TopBarButtonIconSize = Window.TopBarButtonIconSize or (Window.Topbar.ButtonsType == "Mac" and 11 or 16)
 
 	Window.ElementConfig = {
-		UIPadding = (Window.NewElements and 10 or 13),
+		UIPadding = 6,
 		UICorner = Window.ElementsRadius or (Window.NewElements and 23 or 16),
 	}
 
@@ -701,19 +701,53 @@ return function(Config)
 
 	local WindowTitle = New("TextLabel", {
 		Text = Window.Title,
-		FontFace = Font.new(Creator.Font, Enum.FontWeight.SemiBold),
+		FontFace = Font.new(Creator.Font, Enum.FontWeight.Bold),
 		BackgroundTransparency = 1,
 		AutomaticSize = "XY",
 		Name = "Title",
 		TextXAlignment = "Left",
-		TextSize = 16,
+		TextSize = 15,
 		ThemeTag = {
 			TextColor3 = "WindowTopbarTitle",
 		},
 	})
 
-	Window.UIElements.Main = New("Frame", {
-		Size = UDim2.new(Window.Size.X.Scale, Window.Size.X.Offset, 0, 0),
+	local NativeBackground = New("ImageLabel", {
+        Name = "Background",
+        Image = "",
+        ImageTransparency = 1,
+        BackgroundTransparency = 1,
+        BackgroundColor3 = Color3.new(0,0,0),
+        Size = UDim2.fromScale(1,1),
+        AnchorPoint = Vector2.new(.5,.5),
+        Position = UDim2.fromScale(.5,.5),
+        ThemeTag = {BackgroundColor3 = "WindowBackground"},
+    }, {
+        New("UICorner", {CornerRadius = UDim.new(0, Window.UICorner)}),
+        BGImage, BottomDragFrame, ResizeHandle,
+    })
+    local ChromeStroke = New("UIStroke", {Parent = NativeBackground, Thickness = 1.5, Color = Color3.new(1,1,1), Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border})
+    local ChromeGradient = New("UIGradient", {Parent = ChromeStroke, Rotation = 195, Offset = Vector2.new(-.45,0), Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0, Color3.fromRGB(229,229,229)),
+        ColorSequenceKeypoint.new(.25, Color3.fromRGB(49,49,49)),
+        ColorSequenceKeypoint.new(.5, Color3.fromRGB(229,229,229)),
+        ColorSequenceKeypoint.new(.75, Color3.fromRGB(64,64,64)),
+        ColorSequenceKeypoint.new(1, Color3.fromRGB(229,229,229)),
+    })})
+    local ChromeTween = game:GetService("TweenService"):Create(ChromeGradient, TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Offset = Vector2.new(.45,0)})
+    NativeBackground:GetPropertyChangedSignal("ImageTransparency"):Connect(function()
+        local alpha = NativeBackground.ImageTransparency
+        NativeBackground.BackgroundTransparency = alpha
+        ChromeStroke.Transparency = alpha
+        if alpha < .999 then
+            if ChromeTween.PlaybackState ~= Enum.PlaybackState.Playing then ChromeTween:Play() end
+        else
+            ChromeTween:Pause()
+        end
+    end)
+    NativeBackground.Destroying:Connect(function() ChromeTween:Cancel() end)
+    Window.UIElements.Main = New("Frame", {
+        Size = UDim2.new(Window.Size.X.Scale, Window.Size.X.Offset, 0, 0),
 		Position = Window.Position,
 		BackgroundTransparency = 1,
 		Parent = Config.Parent,
@@ -724,21 +758,7 @@ return function(Config)
 		Config.WindUI.UIScaleObj,
 		Window.AcrylicPaint and Window.AcrylicPaint.Frame or nil,
 		Blur,
-		Creator.NewRoundFrame(Window.UICorner, "Squircle", {
-			ImageTransparency = 1, --  Window.Transparent and Config.WindUI.TransparencyValue or 0,
-			Size = UDim2.new(1, 0, 1, 0),
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.new(0.5, 0, 0.5, 0),
-			Name = "Background",
-			ThemeTag = {
-				ImageColor3 = "WindowBackground",
-			},
-			--ZIndex = -9999,
-		}, {
-			BGImage,
-			BottomDragFrame,
-			ResizeHandle,
-		}),
+		NativeBackground,
 		--[[New("UIScale", {
 			Scale = 0.89,
 		}),]]
@@ -1751,15 +1771,15 @@ return function(Config)
 
 	local DialogModule = require("./Dialog")
 	function Window:Dialog(DialogConfig)
-		local Dialog = DialogModule.Create(false, "Dialog", Window, Config.WindUI, nil, 12)
+		local Dialog = DialogModule.Create(false, "Dialog", Window, Config.WindUI, nil, 10)
 		local Main = Dialog.UIElements.Main
 		local Container = Dialog.UIElements.MainContainer
-		local Width = math.clamp(tonumber(DialogConfig.Width) or 380, 220, 480)
+		local Width = math.clamp(tonumber(DialogConfig.Width) or 300, 220, 480)
 		Main.Size = UDim2.fromOffset(Width, 0)
 		Main:FindFirstChildOfClass("UIPadding"):Destroy()
 		Container.ImageColor3 = Color3.new(0, 0, 0)
 		Creator.SetThemeTag(Container, {ImageColor3 = "DialogBackground"})
-		Creator.NewRoundFrame(12, "SquircleOutline", {Parent = Container, Size = UDim2.fromScale(1,1), ImageColor3 = Color3.fromRGB(51,51,51), ImageTransparency = 0, ZIndex = Container.ZIndex + 1})
+		Creator.NewRoundFrame(10, "SquircleOutline", {Parent = Container, Size = UDim2.fromScale(1,1), ImageColor3 = Color3.new(1,1,1), ImageTransparency = 0, ZIndex = Container.ZIndex + 1})
 		New("UIListLayout", {Parent = Main, SortOrder = Enum.SortOrder.LayoutOrder})
 		local Header = New("Frame", {
 			Parent = Main, Size = UDim2.new(1,0,0,0), AutomaticSize = Enum.AutomaticSize.Y,

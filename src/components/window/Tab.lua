@@ -250,7 +250,7 @@ function TabModule.New(Config, UIScale)
 		local Frame = Main.Frame
 		local Label = Frame.TextLabel
 		Main.AutomaticSize = Enum.AutomaticSize.None
-		Main.Size = UDim2.fromOffset(42, 42)
+		Main.Size = UDim2.fromOffset(30, 30)
 		Main.ClipsDescendants = true
 		Main.AutoButtonColor = false
 		Main.ImageTransparency = 1
@@ -258,7 +258,7 @@ function TabModule.New(Config, UIScale)
 		Main.BackgroundColor3 = Color3.fromRGB(23, 23, 23)
 		Main.BackgroundTransparency = 0
 		Main.BorderSizePixel = 0
-		New("UICorner", {Parent = Main, CornerRadius = UDim.new(0, 7)})
+		New("UICorner", {Parent = Main, CornerRadius = UDim.new(0, 8)})
 		Frame.AutomaticSize = Enum.AutomaticSize.None
 		Frame.Size = UDim2.fromScale(1, 1)
 		Frame.ImageTransparency = 1
@@ -267,13 +267,13 @@ function TabModule.New(Config, UIScale)
 		local IconHolder = Icon and (Icon.Parent == Frame and Icon or Icon.Parent)
 		if IconHolder and IconHolder.Parent == Frame then
 			IconHolder.AnchorPoint = Vector2.new(.5, .5)
-			IconHolder.Position = UDim2.new(0, 21, .5, 0)
+			IconHolder.Position = UDim2.new(0, 15, .5, 0)
 		end
 		Label.AutomaticSize = Enum.AutomaticSize.None
 		Label.TextWrapped = false
 		Label.TextTruncate = Enum.TextTruncate.AtEnd
-		Label.Position = UDim2.fromOffset(42, 0)
-		Label.Size = UDim2.new(0, math.max(24, Window.SideBarWidth - Window.UIPadding - 64), 1, 0)
+		Label.Position = UDim2.fromOffset(30, 0)
+		Label.Size = UDim2.new(0, math.max(24, Window.SideBarWidth - Window.UIPadding - 39), 1, 0)
 		Label.TextTransparency = 1
 		Label.Visible = false
 		Tab.UIElements.AnimatedIndicator = New("Frame", {
@@ -648,11 +648,11 @@ function TabModule:SelectTab(TabIndex)
 			end
 			local Label = UI.Main.Frame.TextLabel
 			Label.Visible = true
-			local Width = Active and math.max(42, Window.SideBarWidth - Window.UIPadding - 7) or 42
+			local Width = Active and math.max(30, Window.SideBarWidth - Window.UIPadding - 7) or 30
 			UI.AnimatedTweens = {
-				Creator.Tween(UI.Main, .32, {Size = UDim2.fromOffset(Width, 42), BackgroundColor3 = Active and Color3.fromRGB(36,36,36) or Color3.fromRGB(23,23,23)}, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-				Creator.Tween(Label, .2, {TextTransparency = Active and 0 or 1}, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-				Creator.Tween(UI.AnimatedIndicator, .32, {Size = UDim2.fromOffset(3, Active and 22 or 0)}, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+				Creator.Tween(UI.Main, .5, {Size = UDim2.fromOffset(Width, 30), BackgroundColor3 = Active and Color3.fromRGB(38,38,38) or Color3.fromRGB(20,20,20)}, Enum.EasingStyle.Sine, Enum.EasingDirection.Out),
+				Creator.Tween(Label, .5, {TextTransparency = Active and 0 or 1}, Enum.EasingStyle.Sine, Enum.EasingDirection.Out),
+				Creator.Tween(UI.AnimatedIndicator, .5, {Size = UDim2.fromOffset(3, Active and 20 or 0)}, Enum.EasingStyle.Sine, Enum.EasingDirection.Out),
 			}
 			local Fade = UI.AnimatedTweens[2]
 			Fade.Completed:Once(function(State)

@@ -16,7 +16,7 @@ local function GetHolder(Parent)
         Parent = Parent,
         AnchorPoint = Vector2.new(1, 1),
         Position = UDim2.new(1, -20, 1, -20),
-        Size = UDim2.new(0, 340, 1, -40),
+        Size = UDim2.new(0, 300, 1, -40),
         BackgroundTransparency = 1,
         ClipsDescendants = false,
         ZIndex = 10000,
@@ -43,7 +43,7 @@ function PopupModule.new(Config, Parent)
     }
 
     local HolderFrame = GetHolder(Parent)
-    local Width = math.clamp(tonumber(Config.Width) or 340, 240, 430)
+    local Width = math.clamp(tonumber(Config.Width) or 300, 240, 430)
     if Width > HolderFrame.Size.X.Offset then
         HolderFrame.Size = UDim2.new(0, Width, 1, -40)
     end
@@ -64,7 +64,7 @@ function PopupModule.new(Config, Parent)
     local Card = New("CanvasGroup", {
         Name = "Card",
         Parent = Wrapper,
-        BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+        BackgroundColor3 = Color3.fromRGB(16, 16, 16),
         BackgroundTransparency = 0,
         BorderSizePixel = 0,
         Size = UDim2.new(1, 0, 0, 0),
@@ -77,7 +77,7 @@ function PopupModule.new(Config, Parent)
             CornerRadius = UDim.new(0, 10),
         }),
         New("UIStroke", {
-            Color = Color3.fromRGB(51, 51, 51),
+            Color = Color3.new(1, 1, 1),
             Thickness = 1,
             ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
         }),
