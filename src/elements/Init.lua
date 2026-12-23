@@ -4,6 +4,8 @@ return {
         Stepper = require("./Stepper"),
 		Paragraph = require("./Paragraph"),
 		Button = require("./Button"),
+		SwipeButton = require("./SwipeButton"),
+		HoldButton = require("./HoldButton"),
 		Toggle = require("./Toggle"),
 		Slider = require("./Slider"),
 		ProgressBar = require("./ProgressBar"),
