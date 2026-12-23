@@ -70,6 +70,7 @@ function PopupModule.new(Config, Parent)
         Size = UDim2.new(1, 0, 0, 0),
         AutomaticSize = Enum.AutomaticSize.Y,
         GroupTransparency = 1,
+        Position = UDim2.new(1, 24, 0, 0),
         ZIndex = 10000,
     }, {
         New("UICorner", {
@@ -285,6 +286,7 @@ function PopupModule.new(Config, Parent)
             Tween(Button, 0.15, { BackgroundColor3 = White and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(16, 16, 16) }):Play()
         end)
         Creator.AddSignal(Button.MouseButton1Click, function()
+            if Popup.Closed then return end
             Popup:Close()
             if Data.Callback then
                 Creator.SafeCallback(Data.Callback)
@@ -301,6 +303,7 @@ function PopupModule.new(Config, Parent)
             return
         end
         Popup.Closed = true
+        Tween(Card, 0.25, { Position = UDim2.new(1, 24, 0, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In):Play()
         Tween(Card, 0.23, { GroupTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In):Play()
         Tween(Scale, 0.23, { Scale = 0.96 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In):Play()
         Tween(Wrapper, 0.25, { Size = UDim2.new(0, Width, 0, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In):Play()
@@ -326,6 +329,7 @@ function PopupModule.new(Config, Parent)
             return
         end
         local Height = Card.AbsoluteSize.Y
+        Tween(Card, 0.34, { Position = UDim2.fromOffset(0, 0) }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out):Play()
         Tween(Wrapper, 0.34, { Size = UDim2.new(0, Width, 0, Height) }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out):Play()
         Tween(Card, 0.27, { GroupTransparency = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out):Play()
     end)
