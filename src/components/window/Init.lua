@@ -1751,7 +1751,7 @@ return function(Config)
 
 	local DialogModule = require("./Dialog")
 	function Window:Dialog(DialogConfig)
-		local Dialog = DialogModule.Create(false, "Dialog", Window, Config.WindUI)
+		local Dialog = DialogModule.Create(false, "Dialog", Window, Config.WindUI, nil, 12)
 		local Main = Dialog.UIElements.Main
 		local Container = Dialog.UIElements.MainContainer
 		local Width = math.clamp(tonumber(DialogConfig.Width) or 380, 220, 480)
@@ -1759,7 +1759,7 @@ return function(Config)
 		Main:FindFirstChildOfClass("UIPadding"):Destroy()
 		Container.ImageColor3 = Color3.new(0, 0, 0)
 		Creator.SetThemeTag(Container, {ImageColor3 = "DialogBackground"})
-		New("UIStroke", {Parent = Container, Color = Color3.fromRGB(51,51,51), Thickness = 1})
+		Creator.NewRoundFrame(12, "SquircleOutline", {Parent = Container, Size = UDim2.fromScale(1,1), ImageColor3 = Color3.fromRGB(51,51,51), ImageTransparency = 0, ZIndex = Container.ZIndex + 1})
 		New("UIListLayout", {Parent = Main, SortOrder = Enum.SortOrder.LayoutOrder})
 		local Header = New("Frame", {
 			Parent = Main, Size = UDim2.new(1,0,0,0), AutomaticSize = Enum.AutomaticSize.Y,
@@ -1770,7 +1770,7 @@ return function(Config)
 		local HasIcon = DialogConfig.Icon ~= nil and DialogConfig.Icon ~= ""
 		local function AddIcon(Parent, Name, Size, Color)
 			local Data = Creator.Icon(Name)
-			if not Data then return end
+			if not Data or not Data[2] then return end
 			return New("ImageLabel", {
 				Parent = Parent, Size = UDim2.fromOffset(Size,Size), BackgroundTransparency = 1,
 				Image = Data[1], ImageRectOffset = Data[2].ImageRectPosition, ImageRectSize = Data[2].ImageRectSize,
