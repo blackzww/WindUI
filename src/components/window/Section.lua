@@ -5,7 +5,7 @@ local Creator = require("../../modules/Creator")
 local New = Creator.New
 local Tween = Creator.Tween
 
-local TabModule = require("./Tab")
+
 
 function Section.New(SectionConfig, Parent, Folder, UIScale, Window)
     local SectionModule = {
@@ -123,7 +123,7 @@ function Section.New(SectionConfig, Parent, Folder, UIScale, Window)
             ChevronIconFrame.Visible = true
         end
         TabConfig.Parent = SectionFrame.Content
-        return TabModule.New(TabConfig, UIScale)
+        return Window.TabModule.New(TabConfig, UIScale)
     end
     
     function SectionModule:Open()
