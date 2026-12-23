@@ -250,6 +250,35 @@ function TabModule.New(Config, UIScale)
 		--Tab.UIElements.Icon = Icon
 	end
 
+
+	if Window.AnimatedTabs then
+		local Main = Tab.UIElements.Main
+		local Label = Main.Frame.TextLabel
+		Main.AutomaticSize = Enum.AutomaticSize.None
+		Main.Size = UDim2.fromOffset(42, 42)
+		Main.ClipsDescendants = true
+		Main.Frame.AutomaticSize = Enum.AutomaticSize.None
+		Main.Frame.Size = UDim2.fromScale(1, 1)
+		Label.AutomaticSize = Enum.AutomaticSize.None
+		Label.TextWrapped = false
+		Label.TextTruncate = Enum.TextTruncate.AtEnd
+		Label.Size = UDim2.new(0, math.max(24, Window.SideBarWidth - 65), 1, 0)
+		Label.TextTransparency = 1
+		Label.UIPadding.PaddingLeft = UDim.new(0, 0)
+		Tab.UIElements.AnimatedIndicator = New("Frame", {
+			Name = "AnimatedIndicator",
+			Parent = Main,
+			Size = UDim2.fromOffset(3, 0),
+			Position = UDim2.new(0, 0, 0.5, 0),
+			AnchorPoint = Vector2.new(0, 0.5),
+			BorderSizePixel = 0,
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			ZIndex = 10,
+		}, {
+			New("UICorner", { CornerRadius = UDim.new(1, 0) }),
+		})
+	end
+
 	Tab.UIElements.ContainerFrame = New("ScrollingFrame", {
 		Size = UDim2.new(1, 0, 1, Tab.ShowTabTitle and -((Window.UIPadding * 2.4) + 12) or 0),
 		BackgroundTransparency = 1,
@@ -604,6 +633,20 @@ function TabModule:SelectTab(TabIndex)
 					}, 0.15)
 				end
 				TabObject.Selected = false
+				if Window.AnimatedTabs and TabObject.UIElements.AnimatedIndicator then
+					Creator.Tween(TabObject.UIElements.Main, 0.3, {
+						Size = UDim2.fromOffset(42, 42),
+					}, Enum.EasingStyle.Quint, Enum.EasingDirection.Out):Play()
+					Creator.Tween(TabObject.UIElements.Main.Frame.TextLabel, 0.18, {
+						TextTransparency = 1,
+					}, Enum.EasingStyle.Quint, Enum.EasingDirection.Out):Play()
+					Creator.Tween(TabObject.UIElements.Main.Frame.TextLabel.UIPadding, 0.3, {
+						PaddingLeft = UDim.new(0, 0),
+					}, Enum.EasingStyle.Quint, Enum.EasingDirection.Out):Play()
+					Creator.Tween(TabObject.UIElements.AnimatedIndicator, 0.23, {
+						Size = UDim2.fromOffset(3, 0),
+					}, Enum.EasingStyle.Quint, Enum.EasingDirection.Out):Play()
+				end
 			end
 		end
 		Creator.SetThemeTag(TabModule.Tabs[TabIndex].UIElements.Main, {
@@ -624,6 +667,22 @@ function TabModule:SelectTab(TabIndex)
 			}, 0.15)
 		end
 		TabModule.Tabs[TabIndex].Selected = true
+		if Window.AnimatedTabs and TabModule.Tabs[TabIndex].UIElements.AnimatedIndicator then
+			local Active = TabModule.Tabs[TabIndex].UIElements
+			Creator.Tween(Active.Main, 0.32, {
+				Size = UDim2.fromOffset(math.max(42, Window.SideBarWidth - Window.UIPadding - 14), 42),
+			}, Enum.EasingStyle.Quint, Enum.EasingDirection.Out):Play()
+			Creator.Tween(Active.Main.Frame.TextLabel, 0.3, {
+				TextTransparency = 0,
+			}, Enum.EasingStyle.Quint, Enum.EasingDirection.Out):Play()
+			Creator.Tween(Active.Main.Frame.TextLabel.UIPadding, 0.32, {
+				PaddingLeft = UDim.new(0, 5),
+			}, Enum.EasingStyle.Quint, Enum.EasingDirection.Out):Play()
+			Creator.Tween(Active.AnimatedIndicator, 0.3, {
+				Size = UDim2.fromOffset(3, 22),
+			}, Enum.EasingStyle.Quint, Enum.EasingDirection.Out):Play()
+		end
+
 
 		task.spawn(function()
 			for _, ContainerObject in next, TabModule.Containers do

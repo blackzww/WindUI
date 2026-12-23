@@ -1,8 +1,11 @@
-name: Build WindUI (main)
+name: Build WindUI
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "mirrors-custom"]
+
+permissions:
+  contents: write
 
 jobs:
   build:
