@@ -13,8 +13,7 @@ local New = Creator.New
 local CreateToolTip = require("../ui/Tooltip").New
 local CreateScrollSlider = require("../ui/ScrollSlider").New
 
-local Window, WindUI, UIScale
-
+local function CreateTabModule(Window, WindUI, ToolTipParent, TabHighlight)
 local TabModule = {
 	--Window = nil,
 	--WindUI = nil,
@@ -28,13 +27,8 @@ local TabModule = {
 	OnChangeFunc = function(v) end,
 }
 
-function TabModule.Init(WindowTable, WindUITable, ToolTipParent, TabHighlight)
-	Window = WindowTable
-	WindUI = WindUITable
-	TabModule.ToolTipParent = ToolTipParent
-	TabModule.TabHighlight = TabHighlight
-	return TabModule
-end
+TabModule.ToolTipParent = ToolTipParent
+TabModule.TabHighlight = TabHighlight
 
 function TabModule.New(Config, UIScale)
 	local Tab = {
@@ -253,31 +247,49 @@ function TabModule.New(Config, UIScale)
 
 	if Window.AnimatedTabs then
 		local Main = Tab.UIElements.Main
-		local Label = Main.Frame.TextLabel
+		local Frame = Main.Frame
+		local Label = Frame.TextLabel
 		Main.AutomaticSize = Enum.AutomaticSize.None
 		Main.Size = UDim2.fromOffset(42, 42)
 		Main.ClipsDescendants = true
-		Main.Frame.AutomaticSize = Enum.AutomaticSize.None
-		Main.Frame.Size = UDim2.fromScale(1, 1)
+		Main.AutoButtonColor = false
+		Main.ImageTransparency = 1
+		Main.Outline.Visible = false
+		Main.BackgroundColor3 = Color3.fromRGB(23, 23, 23)
+		Main.BackgroundTransparency = 0
+		Main.BorderSizePixel = 0
+		New("UICorner", {Parent = Main, CornerRadius = UDim.new(0, 7)})
+		Frame.AutomaticSize = Enum.AutomaticSize.None
+		Frame.Size = UDim2.fromScale(1, 1)
+		Frame.ImageTransparency = 1
+		Frame.UIListLayout:Destroy()
+		Frame.UIPadding:Destroy()
+		local IconHolder = Icon and (Icon.Parent == Frame and Icon or Icon.Parent)
+		if IconHolder and IconHolder.Parent == Frame then
+			IconHolder.AnchorPoint = Vector2.new(.5, .5)
+			IconHolder.Position = UDim2.new(0, 21, .5, 0)
+		end
 		Label.AutomaticSize = Enum.AutomaticSize.None
 		Label.TextWrapped = false
 		Label.TextTruncate = Enum.TextTruncate.AtEnd
-		Label.Size = UDim2.new(0, math.max(24, Window.SideBarWidth - 65), 1, 0)
+		Label.Position = UDim2.fromOffset(42, 0)
+		Label.Size = UDim2.new(0, math.max(24, Window.SideBarWidth - Window.UIPadding - 64), 1, 0)
 		Label.TextTransparency = 1
-		Label.UIPadding.PaddingLeft = UDim.new(0, 0)
+		Label.Visible = false
 		Tab.UIElements.AnimatedIndicator = New("Frame", {
 			Name = "AnimatedIndicator",
 			Parent = Main,
 			Size = UDim2.fromOffset(3, 0),
-			Position = UDim2.new(0, 0, 0.5, 0),
-			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, 2, .5, 0),
+			AnchorPoint = Vector2.new(0, .5),
 			BorderSizePixel = 0,
 			BackgroundColor3 = Color3.new(1, 1, 1),
 			ZIndex = 10,
 		}, {
-			New("UICorner", { CornerRadius = UDim.new(1, 0) }),
+			New("UICorner", {CornerRadius = UDim.new(1, 0)}),
 		})
 	end
+
 
 	Tab.UIElements.ContainerFrame = New("ScrollingFrame", {
 		Size = UDim2.new(1, 0, 1, Tab.ShowTabTitle and -((Window.UIPadding * 2.4) + 12) or 0),
@@ -422,7 +434,7 @@ function TabModule.New(Config, UIScale)
 	end
 
 	Creator.AddSignal(Tab.UIElements.Main.MouseEnter, function()
-		if not Tab.Locked then
+		if not Tab.Locked and not Window.AnimatedTabs then
 			Creator.SetThemeTag(Tab.UIElements.Main.Frame, {
 				ImageTransparency = "TabBackgroundHoverTransparency",
 				ImageColor3 = "TabBackgroundHover",
@@ -446,7 +458,7 @@ function TabModule.New(Config, UIScale)
 			end
 		end
 
-		if not Tab.Locked then
+		if not Tab.Locked and not Window.AnimatedTabs then
 			Creator.SetThemeTag(Tab.UIElements.Main.Frame, {
 				ImageTransparency = "TabBorderTransparency",
 			}, 0.1)
@@ -596,13 +608,23 @@ function TabModule.New(Config, UIScale)
 		--     Empty.TextLabel.Size = UDim2.new(0,Empty.TextLabel.TextBounds.X,0,Empty.TextLabel.TextBounds.Y)
 		-- end)
 
-		local CreationConn
-		CreationConn = Creator.AddSignal(Tab.UIElements.ContainerFrame.ChildAdded, function()
-			Empty.Visible = false
-			CreationConn:Disconnect()
-		end)
+		local function UpdateEmpty()
+			for _, Child in ipairs(Tab.UIElements.ContainerFrame:GetChildren()) do
+				if Child ~= Empty and Child:IsA("GuiObject") then
+					Empty.Visible = false
+					return
+				end
+			end
+			Empty.Visible = true
+		end
+		Creator.AddSignal(Tab.UIElements.ContainerFrame.ChildAdded, UpdateEmpty)
+		Creator.AddSignal(Tab.UIElements.ContainerFrame.ChildRemoved, UpdateEmpty)
+		UpdateEmpty()
 	end)
 
+	if not Tab.Locked and not TabModule.SelectedTab then
+		TabModule:SelectTab(TabIndex)
+	end
 	return Tab
 end
 
@@ -611,7 +633,37 @@ function TabModule:OnChange(func)
 end
 
 function TabModule:SelectTab(TabIndex)
-	if not TabModule.Tabs[TabIndex].Locked then
+	local Selected = TabModule.Tabs[TabIndex]
+	if not Selected or Selected.Locked or TabModule.SelectedTab == TabIndex then return end
+	if Window.AnimatedTabs then
+		TabModule.SelectedTab = TabIndex
+		for Index, Item in pairs(TabModule.Tabs) do
+			local Active = Index == TabIndex
+			local UI = Item.UIElements
+			Item.Selected = Active
+			UI.ContainerFrameCanvas.AnchorPoint = Vector2.zero
+			UI.ContainerFrameCanvas.Visible = Active
+			if UI.AnimatedTweens then
+				for _, Animation in ipairs(UI.AnimatedTweens) do Animation:Cancel() end
+			end
+			local Label = UI.Main.Frame.TextLabel
+			Label.Visible = true
+			local Width = Active and math.max(42, Window.SideBarWidth - Window.UIPadding - 7) or 42
+			UI.AnimatedTweens = {
+				Creator.Tween(UI.Main, .32, {Size = UDim2.fromOffset(Width, 42), BackgroundColor3 = Active and Color3.fromRGB(36,36,36) or Color3.fromRGB(23,23,23)}, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+				Creator.Tween(Label, .2, {TextTransparency = Active and 0 or 1}, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+				Creator.Tween(UI.AnimatedIndicator, .32, {Size = UDim2.fromOffset(3, Active and 22 or 0)}, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+			}
+			local Fade = UI.AnimatedTweens[2]
+			Fade.Completed:Once(function(State)
+				if State == Enum.PlaybackState.Completed and not Item.Selected then Label.Visible = false end
+			end)
+			for _, Animation in ipairs(UI.AnimatedTweens) do Animation:Play() end
+		end
+		TabModule.OnChangeFunc(TabIndex)
+		return
+	end
+	if not Selected.Locked then
 		TabModule.SelectedTab = TabIndex
 
 		for _, TabObject in next, TabModule.Tabs do
@@ -704,3 +756,6 @@ function TabModule:SelectTab(TabIndex)
 end
 
 return TabModule
+end
+
+return { Init = CreateTabModule }
