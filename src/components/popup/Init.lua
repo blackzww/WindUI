@@ -4,189 +4,332 @@ local Creator = require("../../modules/Creator")
 local New = Creator.New
 local Tween = Creator.Tween
 
+local Holder
 
-function PopupModule.new(PopupConfig, Parent)
-    local Popup = {
-        Title = PopupConfig.Title or "Dialog",
-        Content = PopupConfig.Content,
-        Icon = PopupConfig.Icon,
-        IconThemed = PopupConfig.IconThemed,
-        Thumbnail = PopupConfig.Thumbnail,
-        Buttons = PopupConfig.Buttons,
-        
-        IconSize = 22,
-    }
-    
-    local DialogInit = require("../window/Dialog")
-    local Dialog = DialogInit.Create(true, "Popup", PopupConfig.WindUI.Window, PopupConfig.WindUI, Parent)
-    
-    local ThumbnailSize = 200
-    
-    local UISize = 430
-    if Popup.Thumbnail and Popup.Thumbnail.Image then
-        UISize = 430+(ThumbnailSize/2)
+local function GetHolder(Parent)
+    if Holder and Holder.Parent == Parent then
+        return Holder
     end
-    
-    Dialog.UIElements.Main.AutomaticSize = "Y"
-    Dialog.UIElements.Main.Size = UDim2.new(0,UISize,0,0)
-    
-    
-    
-    local IconFrame
-    
+
+    Holder = New("Frame", {
+        Name = "MirrorsPopupHolder",
+        Parent = Parent,
+        AnchorPoint = Vector2.new(1, 1),
+        Position = UDim2.new(1, -20, 1, -20),
+        Size = UDim2.new(0, 340, 1, -40),
+        BackgroundTransparency = 1,
+        ClipsDescendants = false,
+        ZIndex = 10000,
+    }, {
+        New("UIListLayout", {
+            FillDirection = Enum.FillDirection.Vertical,
+            VerticalAlignment = Enum.VerticalAlignment.Bottom,
+            HorizontalAlignment = Enum.HorizontalAlignment.Right,
+            SortOrder = Enum.SortOrder.LayoutOrder,
+            Padding = UDim.new(0, 10),
+        }),
+    })
+
+    return Holder
+end
+
+function PopupModule.new(Config, Parent)
+    local Popup = {
+        Title = Config.Title or "Popup",
+        Content = Config.Content,
+        Icon = Config.Icon,
+        Buttons = Config.Buttons or {},
+        Closed = false,
+    }
+
+    local HolderFrame = GetHolder(Parent)
+    local Width = math.clamp(tonumber(Config.Width) or 340, 240, 430)
+    if Width > HolderFrame.Size.X.Offset then
+        HolderFrame.Size = UDim2.new(0, Width, 1, -40)
+    end
+
+    local Wrapper = New("Frame", {
+        Name = "MirrorsPopup",
+        Parent = HolderFrame,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(0, Width, 0, 0),
+        ClipsDescendants = false,
+    })
+
+    local Scale = New("UIScale", {
+        Scale = 1,
+        Parent = Wrapper,
+    })
+
+    local Card = New("CanvasGroup", {
+        Name = "Card",
+        Parent = Wrapper,
+        BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+        BackgroundTransparency = 0,
+        BorderSizePixel = 0,
+        Size = UDim2.new(1, 0, 0, 0),
+        AutomaticSize = Enum.AutomaticSize.Y,
+        GroupTransparency = 1,
+        ZIndex = 10000,
+    }, {
+        New("UICorner", {
+            CornerRadius = UDim.new(0, 10),
+        }),
+        New("UIStroke", {
+            Color = Color3.fromRGB(51, 51, 51),
+            Thickness = 1,
+            ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+        }),
+        New("UIPadding", {
+            PaddingTop = UDim.new(0, 16),
+            PaddingBottom = UDim.new(0, 16),
+            PaddingLeft = UDim.new(0, 16),
+            PaddingRight = UDim.new(0, 16),
+        }),
+        New("UIListLayout", {
+            FillDirection = Enum.FillDirection.Vertical,
+            SortOrder = Enum.SortOrder.LayoutOrder,
+            Padding = UDim.new(0, 12),
+        }),
+    })
+
+    local Heading = New("Frame", {
+        Name = "Heading",
+        Parent = Card,
+        LayoutOrder = 1,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(1, 0, 0, 22),
+    })
+
+    local IconWidth = 0
     if Popup.Icon then
-        IconFrame = Creator.Image(
+        local IconImage = Creator.Image(
             Popup.Icon,
             Popup.Title .. ":" .. Popup.Icon,
             0,
-            PopupConfig.WindUI.Window,
+            Config.WindUI.Window,
             "Popup",
             true,
-            PopupConfig.IconThemed,
+            Config.IconThemed,
             "PopupIcon"
         )
-        IconFrame.Size = UDim2.new(0,Popup.IconSize,0,Popup.IconSize)
-        IconFrame.LayoutOrder = -1
+        if IconImage then
+            IconImage.Size = UDim2.fromOffset(20, 20)
+            IconImage.Position = UDim2.new(0, 0, 0, 1)
+            IconImage.Parent = Heading
+            IconWidth = 29
+        end
     end
-    
-    
-    local Title = New("TextLabel", {
-        AutomaticSize = "Y",
+
+    New("TextLabel", {
+        Parent = Heading,
+        Position = UDim2.new(0, IconWidth, 0, 0),
+        Size = UDim2.new(1, -IconWidth - 26, 1, 0),
         BackgroundTransparency = 1,
         Text = Popup.Title,
-        TextXAlignment = "Left",
+        TextColor3 = Color3.fromRGB(255, 255, 255),
+        TextSize = 17,
         FontFace = Font.new(Creator.Font, Enum.FontWeight.SemiBold),
-        ThemeTag = {
-            TextColor3 = "PopupTitle",
-        },
-        TextSize = 20,
-        TextWrapped = true,
-        Size = UDim2.new(1, IconFrame and -Popup.IconSize-14 or 0,0,0)
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextYAlignment = Enum.TextYAlignment.Center,
+        TextTruncate = Enum.TextTruncate.AtEnd,
     })
 
-    local IconAndTitleContainer = New("Frame", {
+    local CloseIcon = Creator.Icon("x")
+    local CloseButton = New("ImageButton", {
+        Name = "Close",
+        Parent = Heading,
         BackgroundTransparency = 1,
-        AutomaticSize = "XY",
-    }, {
-        New("UIListLayout", {
-            Padding = UDim.new(0,14),
-            FillDirection = "Horizontal",
-            VerticalAlignment = "Center"
-        }),
-        IconFrame, Title
+        Position = UDim2.new(1, -20, 0, 1),
+        Size = UDim2.fromOffset(18, 18),
+        Image = CloseIcon and CloseIcon[1] or "",
+        ImageRectSize = CloseIcon and CloseIcon[2] and CloseIcon[2].ImageRectSize or Vector2.new(0, 0),
+        ImageRectOffset = CloseIcon and CloseIcon[2] and CloseIcon[2].ImageRectPosition or Vector2.new(0, 0),
+        ImageColor3 = Color3.fromRGB(135, 135, 135),
+        AutoButtonColor = false,
     })
-    
-    local TitleContainer = New("Frame", {
-        AutomaticSize = "Y",
-        Size = UDim2.new(1,0,0,0),
-        BackgroundTransparency = 1,
-    }, {
-        -- New("UIListLayout", {
-        --     Padding = UDim.new(0,9),
-        --     FillDirection = "Horizontal",
-        --     VerticalAlignment = "Bottom"
-        -- }),
-        IconAndTitleContainer,
-    })
-    
-    local NoteText
+
     if Popup.Content and Popup.Content ~= "" then
-        NoteText = New("TextLabel", {
-            Size = UDim2.new(1,0,0,0),
-            AutomaticSize = "Y",
-            FontFace = Font.new(Creator.Font, Enum.FontWeight.Medium),
-            TextXAlignment = "Left",
-            Text = Popup.Content,
-            TextSize = 18,
-            TextTransparency = .2,
-            ThemeTag = {
-                TextColor3 = "PopupContent",
-            },
+        New("TextLabel", {
+            Name = "Content",
+            Parent = Card,
+            LayoutOrder = 2,
             BackgroundTransparency = 1,
-            RichText = true,
+            Size = UDim2.new(1, 0, 0, 0),
+            AutomaticSize = Enum.AutomaticSize.Y,
+            Text = Popup.Content,
             TextWrapped = true,
+            RichText = true,
+            FontFace = Font.new(Creator.Font, Enum.FontWeight.Medium),
+            TextSize = 14,
+            TextColor3 = Color3.fromRGB(160, 160, 160),
+            TextXAlignment = Enum.TextXAlignment.Left,
+            TextYAlignment = Enum.TextYAlignment.Top,
         })
     end
 
-    local ButtonsContainer = New("Frame", {
-        Size = UDim2.new(1,0,0,42),
-        BackgroundTransparency = 1,
-    }, {
-        New("UIListLayout", {
-            Padding = UDim.new(0,18/2),
-            FillDirection = "Horizontal",
-            HorizontalAlignment = "Right"
+    if Config.Thumbnail and Config.Thumbnail.Image then
+        local Thumbnail = New("ImageLabel", {
+            Parent = Card,
+            LayoutOrder = 3,
+            Size = UDim2.new(1, 0, 0, 100),
+            BackgroundTransparency = 1,
+            Image = Config.Thumbnail.Image,
+            ScaleType = Enum.ScaleType.Crop,
+        }, {
+            New("UICorner", {
+                CornerRadius = UDim.new(0, 6),
+            }),
         })
-    })
-    
-    local ThumbnailFrame
-    if Popup.Thumbnail and Popup.Thumbnail.Image then
-        local ThumbnailTitle
-        if Popup.Thumbnail.Title then
-            ThumbnailTitle = New("TextLabel", {
-                Text = Popup.Thumbnail.Title,
-                ThemeTag = {
-                    TextColor3 = "Text",
-                },
-                TextSize = 18,
-                FontFace = Font.new(Creator.Font, Enum.FontWeight.Medium),
+        if Config.Thumbnail.Title then
+            New("TextLabel", {
+                Parent = Thumbnail,
+                Size = UDim2.new(1, 0, 1, 0),
                 BackgroundTransparency = 1,
-                AutomaticSize = "XY",
-                AnchorPoint = Vector2.new(0.5,0.5),
-                Position = UDim2.new(0.5,0,0.5,0),
+                Text = Config.Thumbnail.Title,
+                TextColor3 = Color3.fromRGB(255, 255, 255),
+                FontFace = Font.new(Creator.Font, Enum.FontWeight.Medium),
+                TextSize = 16,
             })
         end
-        ThumbnailFrame = New("ImageLabel", {
-            Image = Popup.Thumbnail.Image,
-            BackgroundTransparency = 1,
-            Size = UDim2.new(0,ThumbnailSize,1,0),
-            Parent = Dialog.UIElements.Main,
-            ScaleType = "Crop"
-        }, {
-            ThumbnailTitle,
-            New("UICorner", {
-                CornerRadius = UDim.new(0,0),
-            })
-        })
     end
-    
-    local MainFrame = New("Frame", {
-        --AutomaticSize = "XY",
-        Size = UDim2.new(1, ThumbnailFrame and -ThumbnailSize or 0,1,0),
-        Position = UDim2.new(0, ThumbnailFrame and ThumbnailSize or 0,0,0),
+
+    local ActionRow = New("Frame", {
+        Name = "Actions",
+        Parent = Card,
+        LayoutOrder = 4,
         BackgroundTransparency = 1,
-        Parent = Dialog.UIElements.Main
+        Size = UDim2.new(1, 0, 0, 34),
+        Visible = #Popup.Buttons > 0,
     }, {
-        New("Frame", {
-            --AutomaticSize = "XY",
-            Size = UDim2.new(1,0,1,0),
-            BackgroundTransparency = 1,
-        }, {
-            New("UIListLayout", {
-                Padding = UDim.new(0,18),
-                FillDirection = "Vertical",
-            }),
-            TitleContainer,
-            NoteText,
-            ButtonsContainer,
-            New("UIPadding", {
-                PaddingTop = UDim.new(0,16),
-                PaddingLeft = UDim.new(0,16),
-                PaddingRight = UDim.new(0,16),
-                PaddingBottom = UDim.new(0,16),
-            })
+        New("UIListLayout", {
+            FillDirection = Enum.FillDirection.Horizontal,
+            HorizontalAlignment = Enum.HorizontalAlignment.Right,
+            VerticalAlignment = Enum.VerticalAlignment.Center,
+            Padding = UDim.new(0, 8),
         }),
     })
 
-    local CreateButton = require("../ui/Button").New
-    
-    for _, values in next, Popup.Buttons do
-        CreateButton(values.Title, values.Icon, values.Callback, values.Variant, ButtonsContainer, Dialog)
+    local function ActionButton(Data, Index)
+        local IsPrimary = Data.Variant == "Primary" or (not Data.Variant and Index == #Popup.Buttons)
+        local White = IsPrimary
+        local TextColor = White and Color3.fromRGB(0, 0, 0) or Color3.fromRGB(255, 255, 255)
+        local Label = tostring(Data.Title or "Button")
+        local IconData = Creator.Icon(Data.Icon or (IsPrimary and "arrow-right" or "x"))
+        local IconSize = IconData and 15 or 0
+        local TextWidth = math.min(170, math.max(35, #Label * 7.7))
+        local ButtonWidth = math.max(76, math.floor(TextWidth + (IconSize > 0 and 23 or 0) + 22))
+        local Button = New("TextButton", {
+            Name = "Action" .. Index,
+            Parent = ActionRow,
+            Size = UDim2.fromOffset(ButtonWidth, 34),
+            BackgroundColor3 = White and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(16, 16, 16),
+            Text = "",
+            AutoButtonColor = false,
+            BorderSizePixel = 0,
+            LayoutOrder = Index,
+        }, {
+            New("UICorner", {
+                CornerRadius = UDim.new(0, 6),
+            }),
+            New("UIStroke", {
+                Color = White and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(51, 51, 51),
+                Thickness = 1,
+            }),
+            New("UIListLayout", {
+                FillDirection = Enum.FillDirection.Horizontal,
+                HorizontalAlignment = Enum.HorizontalAlignment.Center,
+                VerticalAlignment = Enum.VerticalAlignment.Center,
+                Padding = UDim.new(0, 7),
+            }),
+        })
+        if IconData and not IsPrimary then
+            New("ImageLabel", {
+                Parent = Button,
+                LayoutOrder = 1,
+                BackgroundTransparency = 1,
+                Image = IconData[1],
+                ImageRectSize = IconData[2].ImageRectSize,
+                ImageRectOffset = IconData[2].ImageRectPosition,
+                ImageColor3 = TextColor,
+                Size = UDim2.fromOffset(15, 15),
+            })
+        end
+        New("TextLabel", {
+            Parent = Button,
+            LayoutOrder = 2,
+            BackgroundTransparency = 1,
+            Text = Label,
+            FontFace = Font.new(Creator.Font, Enum.FontWeight.SemiBold),
+            TextSize = 14,
+            TextColor3 = TextColor,
+            AutomaticSize = Enum.AutomaticSize.X,
+            Size = UDim2.new(0, 0, 1, 0),
+        })
+        if IconData and IsPrimary then
+            New("ImageLabel", {
+                Parent = Button,
+                LayoutOrder = 3,
+                BackgroundTransparency = 1,
+                Image = IconData[1],
+                ImageRectSize = IconData[2].ImageRectSize,
+                ImageRectOffset = IconData[2].ImageRectPosition,
+                ImageColor3 = TextColor,
+                Size = UDim2.fromOffset(15, 15),
+            })
+        end
+        Creator.AddSignal(Button.MouseEnter, function()
+            Tween(Button, 0.15, { BackgroundColor3 = White and Color3.fromRGB(230, 230, 230) or Color3.fromRGB(29, 29, 29) }):Play()
+        end)
+        Creator.AddSignal(Button.MouseLeave, function()
+            Tween(Button, 0.15, { BackgroundColor3 = White and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(16, 16, 16) }):Play()
+        end)
+        Creator.AddSignal(Button.MouseButton1Click, function()
+            Popup:Close()
+            if Data.Callback then
+                Creator.SafeCallback(Data.Callback)
+            end
+        end)
     end
-    
-    Dialog:Open()
-    
-    
+
+    for i, Data in ipairs(Popup.Buttons) do
+        ActionButton(Data, i)
+    end
+
+    function Popup:Close()
+        if Popup.Closed then
+            return
+        end
+        Popup.Closed = true
+        Tween(Card, 0.23, { GroupTransparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In):Play()
+        Tween(Scale, 0.23, { Scale = 0.96 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In):Play()
+        Tween(Wrapper, 0.25, { Size = UDim2.new(0, Width, 0, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In):Play()
+        task.delay(0.27, function()
+            if Wrapper.Parent then
+                Wrapper:Destroy()
+            end
+        end)
+    end
+
+    Creator.AddSignal(CloseButton.MouseButton1Click, function()
+        Popup:Close()
+    end)
+    Creator.AddSignal(CloseButton.MouseEnter, function()
+        Tween(CloseButton, 0.15, { ImageColor3 = Color3.fromRGB(255, 255, 255) }):Play()
+    end)
+    Creator.AddSignal(CloseButton.MouseLeave, function()
+        Tween(CloseButton, 0.15, { ImageColor3 = Color3.fromRGB(135, 135, 135) }):Play()
+    end)
+
+    task.defer(function()
+        if Popup.Closed or not Wrapper.Parent then
+            return
+        end
+        local Height = Card.AbsoluteSize.Y
+        Tween(Wrapper, 0.34, { Size = UDim2.new(0, Width, 0, Height) }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out):Play()
+        Tween(Card, 0.27, { GroupTransparency = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out):Play()
+    end)
+
     return Popup
 end
 
