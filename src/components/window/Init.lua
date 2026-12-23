@@ -1751,205 +1751,116 @@ return function(Config)
 
 	local DialogModule = require("./Dialog")
 	function Window:Dialog(DialogConfig)
-		local DialogTable = {
-			Title = DialogConfig.Title or "Dialog",
-			Width = DialogConfig.Width or 320,
-			Content = DialogConfig.Content,
-			Buttons = DialogConfig.Buttons or {},
-
-			TextPadding = 14,
-		}
-		local Dialog = DialogModule.Create(false, "Dialog", Window, Config.WindUI, Window.UIElements.Main.Main)
-
-		Dialog.UIElements.Main.Size = UDim2.new(0, DialogTable.Width, 0, 0)
-
-		local DialogTopColFrame = New("Frame", {
-			Size = UDim2.new(1, 0, 1, 0),
-			AutomaticSize = "Y",
-			BackgroundTransparency = 1,
-			Parent = Dialog.UIElements.Main,
+		local Dialog = DialogModule.Create(false, "Dialog", Window, Config.WindUI)
+		local Main = Dialog.UIElements.Main
+		local Container = Dialog.UIElements.MainContainer
+		local Width = math.clamp(tonumber(DialogConfig.Width) or 380, 220, 480)
+		Main.Size = UDim2.fromOffset(Width, 0)
+		Main:FindFirstChildOfClass("UIPadding"):Destroy()
+		Container.ImageColor3 = Color3.new(0, 0, 0)
+		Creator.SetThemeTag(Container, {ImageColor3 = "DialogBackground"})
+		New("UIStroke", {Parent = Container, Color = Color3.fromRGB(51,51,51), Thickness = 1})
+		New("UIListLayout", {Parent = Main, SortOrder = Enum.SortOrder.LayoutOrder})
+		local Header = New("Frame", {
+			Parent = Main, Size = UDim2.new(1,0,0,0), AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1, LayoutOrder = 1,
 		}, {
-			New("UIListLayout", {
-				FillDirection = "Vertical",
-				--HorizontalAlignment = "Center",
-				Padding = UDim.new(0, Dialog.UIPadding),
-			}),
+			New("UIPadding", {PaddingTop = UDim.new(0,16), PaddingBottom = UDim.new(0,16), PaddingLeft = UDim.new(0,16), PaddingRight = UDim.new(0,16)}),
 		})
-
-		local DialogTopRowFrame = New("Frame", {
-			Size = UDim2.new(1, 0, 0, 0),
-			AutomaticSize = "Y",
-			BackgroundTransparency = 1,
-			Parent = DialogTopColFrame,
-		}, {
-			New("UIListLayout", {
-				FillDirection = "Horizontal",
-				Padding = UDim.new(0, Dialog.UIPadding),
-				VerticalAlignment = "Center",
-			}),
-			New("UIPadding", {
-				PaddingTop = UDim.new(0, DialogTable.TextPadding / 2),
-				PaddingLeft = UDim.new(0, DialogTable.TextPadding / 2),
-				PaddingRight = UDim.new(0, DialogTable.TextPadding / 2),
-			}),
-		})
-
-		local Icon
-		if DialogConfig.Icon then
-			Icon = Creator.Image(
-				DialogConfig.Icon,
-				DialogTable.Title .. ":" .. DialogConfig.Icon,
-				0,
-				Window,
-				"Dialog",
-				true,
-				DialogConfig.IconThemed
-			)
-			Icon.Size = UDim2.new(0, 22, 0, 22)
-			Icon.Parent = DialogTopRowFrame
-		end
-
-		Dialog.UIElements.UIListLayout = New("UIListLayout", {
-			Padding = UDim.new(0, 12),
-			FillDirection = "Vertical",
-			HorizontalAlignment = "Left",
-			VerticalFlex = "SpaceBetween",
-			Parent = Dialog.UIElements.Main,
-		})
-
-		New("UISizeConstraint", {
-			MinSize = Vector2.new(180, 20),
-			MaxSize = Vector2.new(400, math.huge),
-			Parent = Dialog.UIElements.Main,
-		})
-
-		Dialog.UIElements.Title = New("TextLabel", {
-			Text = DialogTable.Title,
-			TextSize = 20,
-			FontFace = Font.new(Creator.Font, Enum.FontWeight.SemiBold),
-			TextXAlignment = "Left",
-			TextWrapped = true,
-			RichText = true,
-			Size = UDim2.new(1, Icon and -26 - Dialog.UIPadding or 0, 0, 0),
-			AutomaticSize = "Y",
-			ThemeTag = {
-				TextColor3 = "Text",
-			},
-			BackgroundTransparency = 1,
-			Parent = DialogTopRowFrame,
-		})
-		if DialogTable.Content then
-			local Content = New("TextLabel", {
-				Text = DialogTable.Content,
-				TextSize = 18,
-				TextTransparency = 0.4,
-				TextWrapped = true,
-				RichText = true,
-				FontFace = Font.new(Creator.Font, Enum.FontWeight.Medium),
-				TextXAlignment = "Left",
-				Size = UDim2.new(1, 0, 0, 0),
-				AutomaticSize = "Y",
-				LayoutOrder = 2,
-				ThemeTag = {
-					TextColor3 = "Text",
-				},
-				BackgroundTransparency = 1,
-				Parent = DialogTopColFrame,
-			}, {
-				New("UIPadding", {
-					PaddingLeft = UDim.new(0, DialogTable.TextPadding / 2),
-					PaddingRight = UDim.new(0, DialogTable.TextPadding / 2),
-					PaddingBottom = UDim.new(0, DialogTable.TextPadding / 2),
-				}),
+		local HasIcon = DialogConfig.Icon ~= nil and DialogConfig.Icon ~= ""
+		local function AddIcon(Parent, Name, Size, Color)
+			local Data = Creator.Icon(Name)
+			if not Data then return end
+			return New("ImageLabel", {
+				Parent = Parent, Size = UDim2.fromOffset(Size,Size), BackgroundTransparency = 1,
+				Image = Data[1], ImageRectOffset = Data[2].ImageRectPosition, ImageRectSize = Data[2].ImageRectSize,
+				ImageColor3 = Color, AnchorPoint = Vector2.new(.5,.5), Position = UDim2.fromScale(.5,.5),
 			})
 		end
-
-		local ButtonsLayout = New("UIListLayout", {
-			Padding = UDim.new(0, 6),
-			FillDirection = "Horizontal",
-			HorizontalAlignment = "Center",
-			HorizontalFlex = "Fill",
-		})
-
-		local ButtonsContent = New("Frame", {
-			Size = UDim2.new(1, 0, 0, 36),
-			AutomaticSize = "None",
-			BackgroundTransparency = 1,
-			Parent = Dialog.UIElements.Main,
-			LayoutOrder = 4,
+		local White = Color3.new(1,1,1)
+		if HasIcon then
+			local IconBox = New("Frame", {Parent = Header, Size = UDim2.fromOffset(44,44), BackgroundColor3 = Color3.fromRGB(16,16,16)}, {
+				New("UICorner", {CornerRadius = UDim.new(0,8)}),
+				New("UIStroke", {Color = Color3.fromRGB(51,51,51)}),
+			})
+			AddIcon(IconBox, DialogConfig.Icon, 22, White)
+		end
+		local Offset = HasIcon and 56 or 0
+		local Texts = New("Frame", {
+			Parent = Header, Position = UDim2.fromOffset(Offset,0), Size = UDim2.new(1,-Offset-28,0,0),
+			AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1,
 		}, {
-			ButtonsLayout,
-			-- New("UIPadding", {
-			--     PaddingTop = UDim.new(0, DialogTable.TextPadding/2),
-			--     PaddingLeft = UDim.new(0, DialogTable.TextPadding/2),
-			--     PaddingRight = UDim.new(0, DialogTable.TextPadding/2),
-			--     PaddingBottom = UDim.new(0, DialogTable.TextPadding/2),
-			-- })
+			New("UIListLayout", {Padding = UDim.new(0,6), SortOrder = Enum.SortOrder.LayoutOrder}),
+			New("UISizeConstraint", {MinSize = Vector2.new(0,44)}),
 		})
-
-		local Buttons = {}
-
-		for _, Button in next, DialogTable.Buttons do
-			local ButtonFrame =
-				CreateButton(Button.Title, Button.Icon, Button.Callback, Button.Variant, ButtonsContent, Dialog, true)
-			table.insert(Buttons, ButtonFrame)
-			ButtonFrame.Size = UDim2.new(1, 0, 1, 0)
+		Dialog.UIElements.Title = New("TextLabel", {
+			Parent = Texts, LayoutOrder = 1, Text = DialogConfig.Title or "Dialog", TextSize = 18,
+			FontFace = Font.new(Creator.Font, Enum.FontWeight.SemiBold), TextColor3 = White,
+			TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, RichText = true,
+			Size = UDim2.new(1,0,0,0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1,
+		})
+		if DialogConfig.Content then
+			New("TextLabel", {
+				Parent = Texts, LayoutOrder = 2, Text = DialogConfig.Content, TextSize = 14,
+				FontFace = Font.new(Creator.Font), TextColor3 = Color3.fromRGB(153,153,153),
+				TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, RichText = true,
+				Size = UDim2.new(1,0,0,0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1,
+			})
 		end
-
-		local function CheckButtonsOverflow()
-			ButtonsLayout.FillDirection = Enum.FillDirection.Horizontal
-			ButtonsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
-			ButtonsLayout.VerticalAlignment = Enum.VerticalAlignment.Center
-			ButtonsContent.AutomaticSize = Enum.AutomaticSize.None
-
-			for _, button in ipairs(Buttons) do
-				button.Size = UDim2.new(0, 0, 1, 0)
-				button.AutomaticSize = Enum.AutomaticSize.X
-			end
-
-			wait()
-
-			local totalWidth = ButtonsLayout.AbsoluteContentSize.X / Config.WindUI.UIScale
-			local parentWidth = ButtonsContent.AbsoluteSize.X / Config.WindUI.UIScale
-
-			if totalWidth > parentWidth then
-				ButtonsLayout.FillDirection = Enum.FillDirection.Vertical
-				ButtonsLayout.HorizontalAlignment = Enum.HorizontalAlignment.Right
-				ButtonsLayout.VerticalAlignment = Enum.VerticalAlignment.Bottom
-				ButtonsContent.AutomaticSize = Enum.AutomaticSize.Y
-
-				for _, button in ipairs(Buttons) do
-					button.Size = UDim2.new(1, 0, 0, 36)
-					button.AutomaticSize = Enum.AutomaticSize.None
-				end
-			else
-				local availableSpace = parentWidth - totalWidth
-				if availableSpace > 0 then
-					local smallestButton = nil
-					local smallestWidth = math.huge
-
-					for _, button in ipairs(Buttons) do
-						local buttonWidth = button.AbsoluteSize.X / Config.WindUI.UIScale
-						if buttonWidth < smallestWidth then
-							smallestWidth = buttonWidth
-							smallestButton = button
-						end
-					end
-
-					if smallestButton then
-						smallestButton.Size = UDim2.new(0, smallestWidth + availableSpace, 1, 0)
-						smallestButton.AutomaticSize = Enum.AutomaticSize.None
-					end
-				end
+		local Closed = false
+		local OriginalClose = Dialog.Close
+		function Dialog:Close()
+			if Closed then return function() end end
+			Closed = true
+			return OriginalClose(self)
+		end
+		local Close = New("TextButton", {
+			Parent = Header, Size = UDim2.fromOffset(24,24), Position = UDim2.new(1,-24,0,0),
+			Text = "", BackgroundTransparency = 1,
+		})
+		AddIcon(Close,"x",16,Color3.fromRGB(153,153,153))
+		Creator.AddSignal(Close.Activated,function()
+			if Closed then return end
+			Dialog:Close()
+			if DialogConfig.OnClose then Creator.SafeCallback(DialogConfig.OnClose) end
+		end)
+		local Buttons = DialogConfig.Buttons or {}
+		if #Buttons > 0 then
+			New("Frame", {Parent = Main, LayoutOrder = 2, Size = UDim2.new(1,0,0,1), BorderSizePixel = 0, BackgroundColor3 = Color3.fromRGB(38,38,38)})
+			local Footer = New("Frame", {
+				Parent = Main, LayoutOrder = 3, Size = UDim2.new(1,0,0,0), AutomaticSize = Enum.AutomaticSize.Y,
+				BackgroundTransparency = 1,
+			}, {
+				New("UIPadding", {PaddingTop = UDim.new(0,12), PaddingBottom = UDim.new(0,12), PaddingLeft = UDim.new(0,16), PaddingRight = UDim.new(0,16)}),
+				New("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0,8), SortOrder = Enum.SortOrder.LayoutOrder, Wraps = true}),
+			})
+			for Index, Button in ipairs(Buttons) do
+				local Primary = Button.Variant == "Primary"
+				local Foreground = Primary and Color3.new(0,0,0) or White
+				local Action = New("TextButton", {
+					Parent = Footer, LayoutOrder = Index, Size = UDim2.fromOffset(0,34), AutomaticSize = Enum.AutomaticSize.X,
+					Text = "", AutoButtonColor = true, BackgroundColor3 = Primary and White or Color3.fromRGB(16,16,16),
+				}, {
+					New("UICorner", {CornerRadius = UDim.new(0,6)}),
+					New("UIPadding", {PaddingLeft = UDim.new(0,12), PaddingRight = UDim.new(0,12)}),
+					New("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0,6), SortOrder = Enum.SortOrder.LayoutOrder}),
+				})
+				if not Primary then New("UIStroke", {Parent = Action, Color = Color3.fromRGB(51,51,51), ApplyStrokeMode = Enum.ApplyStrokeMode.Border}) end
+				local IconHolder = New("Frame", {Parent = Action, LayoutOrder = 1, Size = UDim2.fromOffset(16,16), BackgroundTransparency = 1})
+				AddIcon(IconHolder, Button.Icon or (Primary and "check" or "x"), 14, Foreground)
+				New("TextLabel", {
+					Parent = Action, LayoutOrder = 2, Size = UDim2.fromOffset(0,20), AutomaticSize = Enum.AutomaticSize.X,
+					Text = Button.Title or "Button", TextSize = 14, FontFace = Font.new(Creator.Font,Enum.FontWeight.Medium),
+					TextColor3 = Foreground, BackgroundTransparency = 1,
+				})
+				Creator.AddSignal(Action.Activated,function()
+					if Closed then return end
+					Dialog:Close()
+					if Button.Callback then Creator.SafeCallback(Button.Callback) end
+				end)
 			end
 		end
-
-		-- Creator.AddSignal(Dialog.UIElements.Main:GetPropertyChangedSignal("AbsoluteSize"), CheckButtonsOverflow)
-		-- CheckButtonsOverflow()
-
-		-- wait()
 		Dialog:Open()
-
 		return Dialog
 	end
 
@@ -1963,6 +1874,7 @@ return function(Config)
 				Window:Dialog({
 					--Icon = "trash-2",
 					Title = "Close Window",
+					OnClose = function() ClickedClose = false end,
 					Content = "Do you want to close this window? You will not be able to open it again.",
 					Buttons = {
 						{
