@@ -797,7 +797,7 @@ function Element:New(Config)
 
 		IsShowed = false,
 		AllowRGB = Config.AllowRGB == true,
-		ShowHex = Config.ShowHex == true or Config.AllowRGB == true,
+		ShowHex = Config.ShowHex == true,
 		RGBEnabled = false,
 		RGBSpeed = NormalizeRGBSpeed(Config.RGBSpeed),
 	}
@@ -810,7 +810,8 @@ function Element:New(Config)
 	local CallbackBusy = false
 	local HexLabel, RGBLabel, RGBButton, RGBStroke
 	Colorpicker.CurrentColor = Colorpicker.Default
-	local ControlWidth = Colorpicker.AllowRGB and 128 or 98
+	local HasControls = Colorpicker.ShowHex or Colorpicker.AllowRGB
+	local ControlWidth = 26 + (Colorpicker.ShowHex and 72 or 0) + (Colorpicker.AllowRGB and 30 or 0)
 
 	--if Config.Window.NewElements then Element.UICorner = 14 end
 
@@ -818,7 +819,7 @@ function Element:New(Config)
 		Title = Colorpicker.Title,
 		Desc = Colorpicker.Desc,
 		Parent = Config.Parent,
-		TextOffset = Colorpicker.ShowHex and (ControlWidth + 10) or 40,
+		TextOffset = HasControls and (ControlWidth + 10) or 40,
 		Hover = false,
 		Tab = Config.Tab,
 		Index = Config.Index,
@@ -830,7 +831,7 @@ function Element:New(Config)
 
 	local Main = Colorpicker.ColorpickerFrame.UIElements.Main
 	local Controls = Main
-	if Colorpicker.ShowHex then
+	if HasControls then
 		Controls = New("Frame", {
 			Name = "ColorControls",
 			BackgroundTransparency = 1,
@@ -875,6 +876,7 @@ function Element:New(Config)
 			RGBStroke = RGBButton.RainbowDot.RGBStroke
 			Colorpicker.UIElements.RGBButton = RGBButton
 		end
+		if Colorpicker.ShowHex then
 		local HexField = New("TextButton", {
 			Name = "HexField",
 			Text = "",
@@ -912,6 +914,7 @@ function Element:New(Config)
 			ZIndex = 4,
 		})
 		Colorpicker.UIElements.HexField = HexField
+		end
 	end
 
 	Colorpicker.UIElements.Colorpicker = Creator.NewRoundFrame(Element.UICorner, "Squircle", {
@@ -920,8 +923,8 @@ function Element:New(Config)
 		ImageColor3 = Colorpicker.Default,
 		Parent = Controls,
 		Size = UDim2.new(0, 26, 0, 26),
-		AnchorPoint = Vector2.new(1, Colorpicker.ShowHex and 0.5 or 0),
-		Position = UDim2.new(1, 0, Colorpicker.ShowHex and 0.5 or 0, 0),
+		AnchorPoint = Vector2.new(1, HasControls and 0.5 or 0),
+		Position = UDim2.new(1, 0, HasControls and 0.5 or 0, 0),
 		ZIndex = 2,
 	}, {
 		Creator.NewRoundFrame(Element.UICorner, "SquircleGlass", {
@@ -1030,7 +1033,7 @@ function Element:New(Config)
 	function Colorpicker:Update(Color, Transparency)
 		if Destroyed then return end
 		self.Default = Color
-		if not self.ShowHex then
+		if not HasControls then
 			self.UIElements.Colorpicker.ImageTransparency = Transparency or 0
 			self.UIElements.Colorpicker.ImageColor3 = Color
 			self.CurrentColor = Color
@@ -1080,7 +1083,7 @@ function Element:New(Config)
 		Colorpicker.RGBEnabled = false
 		StopRGB()
 	end)
-	if Colorpicker.ShowHex then
+	if HasControls then
 		DisplayColor(Colorpicker.Default)
 	end
 	if Colorpicker.AllowRGB and Config.RGBEnabled == true then
