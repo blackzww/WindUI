@@ -14,7 +14,8 @@ return function(Mode)
         S.ElementFrame = Root
         New("UICorner",{Parent=Root,CornerRadius=UDim.new(0,8)})
         New("UIStroke",{Parent=Root,Color=Color3.fromRGB(51,51,51),Thickness=1})
-        local Fill=New("Frame",{Parent=Root,Size=UDim2.new(0,0,1,0),BackgroundColor3=Accent,BackgroundTransparency=.78,BorderSizePixel=0})
+        local Fill=New("Frame",{Parent=Root,Position=UDim2.fromOffset(6,6),Size=UDim2.fromOffset(0,36),BackgroundColor3=Accent,BackgroundTransparency=.78,BorderSizePixel=0,Visible=false})
+        New("UICorner",{Parent=Fill,CornerRadius=UDim.new(0,6)})
         local Label=New("TextLabel",{Parent=Root,Size=UDim2.new(1,Swipe and -88 or -16,1,0),Position=UDim2.fromOffset(Swipe and 44 or 8,0),BackgroundTransparency=1,Text=S.Title,TextColor3=Color3.new(1,1,1),TextSize=14,FontFace=Font.new(Creator.Font,Enum.FontWeight.SemiBold),TextTruncate=Enum.TextTruncate.AtEnd})
         local Target=New("TextButton",{Parent=Root,Size=Swipe and UDim2.fromOffset(36,36) or UDim2.fromScale(1,1),Position=Swipe and UDim2.fromOffset(6,6) or UDim2.fromOffset(0,0),BackgroundColor3=Accent,BackgroundTransparency=Swipe and 0 or 1,Text="",AutoButtonColor=false,ZIndex=3})
         New("UICorner",{Parent=Target,CornerRadius=UDim.new(0,6)})
@@ -29,7 +30,8 @@ return function(Mode)
         end
         local function Render(P)
             Progress=math.clamp(P,0,1)
-            Fill.Size=UDim2.fromScale(Progress,1)
+            Fill.Visible=Progress>0
+            Fill.Size=UDim2.new(Progress,-12*Progress,0,36)
             if Swipe then
                 Target.Position=UDim2.new(Progress,6-48*Progress,0,6)
             end
