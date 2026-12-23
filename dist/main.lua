@@ -38958,8 +38958,8 @@ Padding=UDim.new(0,av.UIPadding/2),
 an("Frame",{
 AutomaticSize="XY",
 BackgroundTransparency=1,
-Position=UDim2.new(av.Topbar.ButtonsType=="Default"and 1 or 0,0,0.5,0),
-AnchorPoint=Vector2.new(av.Topbar.ButtonsType=="Default"and 1 or 0,0.5),
+Position=UDim2.new(1,0,0.5,0),
+AnchorPoint=Vector2.new(1,0.5),
 Name="Right",
 },{
 an("UIListLayout",{
@@ -38987,9 +38987,7 @@ local G=av.UIElements.Main.Main.Topbar.Right.UIListLayout.AbsoluteContentSize.X
 /au.WindUI.UIScale
 
 F=av.UIElements.Main.Main.Topbar.Left.AbsoluteSize.X/au.WindUI.UIScale
-if av.Topbar.ButtonsType~="Default"then
-F=F+G+av.UIPadding-4
-end
+
 
 av.UIElements.Main.Main.Topbar.Center.Position=
 UDim2.new(0,F+(av.UIPadding/au.WindUI.UIScale),0.5,0)
@@ -38997,22 +38995,22 @@ av.UIElements.Main.Main.Topbar.Center.Size=UDim2.new(
 1,
 -F
 -(av.UIPadding/au.WindUI.UIScale)
--(av.Topbar.ButtonsType=="Default"and G+av.UIPadding or 0),
+-(G+av.UIPadding),
 1,
 0
 )
 end)
 
-if av.Topbar.ButtonsType~="Default"then
-am.AddSignal(av.UIElements.Main.Main.Topbar.Right:GetPropertyChangedSignal"AbsoluteSize",function()
-av.UIElements.Main.Main.Topbar.Left.Position=UDim2.new(
-0,
-(av.UIElements.Main.Main.Topbar.Right.AbsoluteSize.X/au.WindUI.UIScale)+av.UIPadding-4,
-0,
-0
-)
-end)
-end
+
+
+
+
+
+
+
+
+
+
 
 function av.CreateTopbarButton(F,G,H,J,L,M,N,O)
 local P=am.Image(
@@ -39322,7 +39320,7 @@ av:ToggleFullscreen()
 end,
 (av.Topbar.ButtonsType=="Default"and 998 or 999),
 true,
-Color3.fromHex"#60C762",
+Color3.fromHex"#28C840",
 av.Topbar.ButtonsType=="Mac"and 9 or nil
 )
 
@@ -39398,7 +39396,7 @@ end
 
 
 
-end,(av.Topbar.ButtonsType=="Default"and 997 or 998),nil,Color3.fromHex"#F4C948")
+end,(av.Topbar.ButtonsType=="Default"and 997 or 998),nil,Color3.fromHex"#FEBC2E")
 
 function av.OnOpen(J,L)
 av.OnOpenCallback=L
@@ -40014,7 +40012,7 @@ else
 av:Destroy()
 end
 end
-end,(av.Topbar.ButtonsType=="Default"and 999 or 997),nil,Color3.fromHex"#F4695F")
+end,(av.Topbar.ButtonsType=="Default"and 999 or 997),nil,Color3.fromHex"#FF5F57")
 
 function av.Tag(aD,aE)
 if av.UIElements.Main.Main.Topbar.Center.Visible==false then

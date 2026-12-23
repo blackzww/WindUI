@@ -864,8 +864,8 @@ return function(Config)
 				New("Frame", { -- Topbar Right Side -- Window.UIElements.Main.Main.Topbar.Right
 					AutomaticSize = "XY",
 					BackgroundTransparency = 1,
-					Position = UDim2.new(Window.Topbar.ButtonsType == "Default" and 1 or 0, 0, 0.5, 0),
-					AnchorPoint = Vector2.new(Window.Topbar.ButtonsType == "Default" and 1 or 0, 0.5),
+					Position = UDim2.new(1, 0, 0.5, 0),
+					AnchorPoint = Vector2.new(1, 0.5),
 					Name = "Right",
 				}, {
 					New("UIListLayout", {
@@ -893,9 +893,7 @@ return function(Config)
 			/ Config.WindUI.UIScale
 
 		LeftWidth = Window.UIElements.Main.Main.Topbar.Left.AbsoluteSize.X / Config.WindUI.UIScale
-		if Window.Topbar.ButtonsType ~= "Default" then
-			LeftWidth = LeftWidth + RightWidth + Window.UIPadding - 4
-		end
+		
 
 		Window.UIElements.Main.Main.Topbar.Center.Position =
 			UDim2.new(0, LeftWidth + (Window.UIPadding / Config.WindUI.UIScale), 0.5, 0)
@@ -903,13 +901,13 @@ return function(Config)
 			1,
 			-LeftWidth
 				- (Window.UIPadding / Config.WindUI.UIScale)
-				- (Window.Topbar.ButtonsType == "Default" and RightWidth + Window.UIPadding or 0),
+				- (RightWidth + Window.UIPadding),
 			1,
 			0
 		)
 	end)
 
-	if Window.Topbar.ButtonsType ~= "Default" then
+	if false then
 		Creator.AddSignal(Window.UIElements.Main.Main.Topbar.Right:GetPropertyChangedSignal("AbsoluteSize"), function()
 			Window.UIElements.Main.Main.Topbar.Left.Position = UDim2.new(
 				0,
@@ -1228,7 +1226,7 @@ return function(Config)
 		end,
 		(Window.Topbar.ButtonsType == "Default" and 998 or 999),
 		true,
-		Color3.fromHex("#60C762"),
+		Color3.fromHex("#28C840"),
 		Window.Topbar.ButtonsType == "Mac" and 9 or nil
 	)
 
@@ -1304,7 +1302,7 @@ return function(Config)
 		--         Duration = 5,
 		--     })
 		-- end
-	end, (Window.Topbar.ButtonsType == "Default" and 997 or 998), nil, Color3.fromHex("#F4C948"))
+	end, (Window.Topbar.ButtonsType == "Default" and 997 or 998), nil, Color3.fromHex("#FEBC2E"))
 
 	function Window:OnOpen(func)
 		Window.OnOpenCallback = func
@@ -1920,7 +1918,7 @@ return function(Config)
 				Window:Destroy()
 			end
 		end
-	end, (Window.Topbar.ButtonsType == "Default" and 999 or 997), nil, Color3.fromHex("#F4695F"))
+	end, (Window.Topbar.ButtonsType == "Default" and 999 or 997), nil, Color3.fromHex("#FF5F57"))
 
 	function Window:Tag(TagConfig)
 		if Window.UIElements.Main.Main.Topbar.Center.Visible == false then
