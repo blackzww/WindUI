@@ -11,9 +11,9 @@ local DialogModule = {
 	Parent = nil,
 }
 
-function DialogModule.Create(Key, Type, Window, WindUI, Parent)
+function DialogModule.Create(Key, Type, Window, WindUI, Parent, Radius)
 	local Dialog = {
-		UICorner = 28,
+		UICorner = Radius or 28,
 		UIPadding = 12,
 
 		Window = Window,
